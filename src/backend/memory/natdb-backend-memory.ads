@@ -1,3 +1,14 @@
+------------------------------------------------------------------------------
+--  NATDB - Native Ada Database Toolkit
+--  Backend: Memory
+--
+--  SQL grammar reference: Microsoft ODBC SQL Minimum Grammar (SQL-92 subset)
+--  https://learn.microsoft.com/en-us/sql/odbc/reference/appendixes/sql-minimum-grammar
+--
+--  Implements an initial subset of the reference grammar, not the ODBC API.
+--  See MEMORY_SQL.md for supported syntax, extensions and limitations.
+------------------------------------------------------------------------------
+
 with Ada.Containers.Vectors;
 with Ada.Finalization;
 with Ada.Strings.Unbounded;
