@@ -78,7 +78,7 @@ src/core/            Shared internal helpers
 src/backend/         Database-independent interface (spec only)
 src/backend/sqlite/  Native SQLite driver and selected-package renaming
 examples/            Hello, CRUD and transactions
-tests/               Shared database conformance test and test scripts
+tests/               Shared database and string tests; test scripts
 tests/sqlite/        SQLite-specific regression tests
 natdb.gpr            GPR project
 build-sqlite.sh      SQLite build
@@ -91,3 +91,13 @@ See [DESIGN.md](DESIGN.md) for the execution, ownership and type contracts.
 SQLite 0.1.0 was verified on the user's Linux environment at `66b3011`:
 all four automated tests and three examples passed in both assertion modes.
 Other backends and platforms remain unverified.
+
+The shared `test_strings` suite checks exact UTF-8 round trips, punctuation,
+empty text versus NULL, concatenated and mutable buffers, quoted/commented
+parameter markers, and SQL-like input passed solely as bound values. The
+SQLite-specific type suite also checks embedded NUL bytes in text.
+
+The extended shared string safety suite (`test_strings`, 22 cases) and four
+additional SQLite NUL-byte cases have been added. Its SQL fixtures were
+checked against SQLite locally; compilation and execution of the expanded
+Ada suite in both assertion modes are pending.

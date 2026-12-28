@@ -87,6 +87,28 @@ begin
          end;
       end loop;
    end;
+   -- SQLite text is length-based: NUL is data, not a C-string terminator.
+   -- Keep this regression SQLite-specific because some other engines reject
+   -- embedded NUL in text entirely.
+   declare
+      Stmt : Statement_Type'Class := DB.Prepare ("SELECT ?");
+
+      procedure Check_NUL (Value : String) is
+      begin
+         Stmt.Set (1, Value);
+         Stmt.Execute;
+         Check (Stmt.Next, "NUL row");
+         Check (not Stmt.Is_Null (1), "NUL byte is not SQL NULL");
+         Check (Text_Type'(Stmt.Get (1)) = Value, "NUL text bytes");
+         Check (not Stmt.Next, "NUL result end");
+         Stmt.Reset;
+      end Check_NUL;
+   begin
+      Check_NUL (String'(1 => ASCII.NUL));
+      Check_NUL (ASCII.NUL & "leading");
+      Check_NUL ("trailing" & ASCII.NUL);
+      Check_NUL ("a" & ASCII.NUL & ASCII.NUL & "b" & ASCII.NUL);
+   end;
    DB.Close;
    Put_Line ("SQLite type round-trip tests passed");
 end Test_Types;

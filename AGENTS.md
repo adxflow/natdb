@@ -24,6 +24,9 @@ Initial development milestone: 0.1.0, SQLite backend.
   No statement access types, explicit disposal or unchecked deallocation.
   Test normal scope exit, exception unwinding and failed construction.
 - Do not silently lose exact decimal values or conflate NULL and empty values.
+- Preserve exact UTF-8 parameter bytes and own bound buffers. Never substitute
+  bound data into raw SQL or rewrite markers inside quoted literals/comments.
+  Keep string/parameter safety regressions in the shared test suite.
 - Preserve the documented lifecycle, type and transaction contracts in DESIGN.md.
 - Add a small backend-independent example and regression tests for new behavior.
 - Keep build scripts and the project file in the NAT style. Do not claim a
@@ -44,3 +47,8 @@ tests and all three examples in both assertion modes (enabled and disabled).
 No compiler warnings, errors or test failures appear in the supplied output.
 The SQLite backend and shared build-in-place conformance tests for 0.1.0 are
 verified by this run; other database backends and platforms remain unverified.
+
+The extended shared string safety suite (`test_strings`, 22 cases) and four
+additional SQLite NUL-byte cases have been added. Its SQL fixtures were
+checked against SQLite locally; compilation and execution of the expanded
+Ada suite in both assertion modes are pending.

@@ -56,7 +56,8 @@ Connection_Access is non-owning unless a concrete backend documents another
 ownership contract.
 
 Prepare accepts one SQL command. Set all parameters, including explicit NULL,
-before Execute. Execute starts the statement and completes statements with no
+before Execute. Set retains its own bound data; callers may modify or discard
+source buffers immediately after Set returns. Execute starts the statement and completes statements with no
 result rows; Next exposes the first and subsequent rows. Get and Is_Null are
 valid only after Next returns True. Next returns False at end, including for
 writes, and remains False until Reset. Reset clears bindings, result state
@@ -112,3 +113,8 @@ tests and all three examples in both assertion modes (enabled and disabled).
 No compiler warnings, errors or test failures appear in the supplied output.
 The SQLite backend and shared build-in-place conformance tests for 0.1.0 are
 verified by this run; other database backends and platforms remain unverified.
+
+The extended shared string safety suite (`test_strings`, 22 cases) and four
+additional SQLite NUL-byte cases have been added. Its SQL fixtures were
+checked against SQLite locally; compilation and execution of the expanded
+Ada suite in both assertion modes are pending.
