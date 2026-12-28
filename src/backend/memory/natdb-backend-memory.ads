@@ -18,6 +18,9 @@ package NATDB.Backend.Memory is
      and Connection_Type with private;
 
    overriding procedure Open (DB : in out Database_Type);
+   -- Explicit file mode: save dirty data at Commit or successful Close.
+   -- Finalization releases the connection but does not save unflushed data.
+   procedure Open (DB : in out Database_Type; Filename : String);
    overriding function Is_Open (DB : Database_Type) return Boolean;
    overriding procedure Close (DB : in out Database_Type);
    overriding procedure Execute (DB : in out Database_Type; SQL : String);

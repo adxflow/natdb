@@ -68,14 +68,15 @@ Each example command is prepared or executed separately.
 
 ## Backend contract
 
-Preserve the existing connection and statement lifecycle, class-wide build-in-place Prepare, 1-based parameters and columns, typed Set/Get, Set_Null/Is_Null, Reset, metadata and affected-row semantics. Implement connection-wide non-nested transactions through Begin_Transaction, Commit and Rollback, with actual rollback of data. Closing a connection discards its in-memory database. Failed statements must not leave partial changes.
+Preserve the existing connection and statement lifecycle, class-wide build-in-place Prepare, 1-based parameters and columns, typed Set/Get, Set_Null/Is_Null, Reset, metadata and affected-row semantics. Implement connection-wide non-nested transactions through Begin_Transaction, Commit and Rollback, with actual rollback of data. Closing a connection discards its in-memory state; in explicit file mode
+it first saves dirty standalone changes and discards any active transaction. Failed statements must not leave partial changes.
 
 ## Implementation approach
 
 The private children Lexer, Parser, Values, Storage and Executor implement
 the tokenizer, recursive-descent parser, typed values, table schemas/rows
 and execution. Prepared statements own their parsed command and bound
-values. Each Open creates an independent empty database. A protected
+values. Parameterless Open creates an independent empty database. A protected
 connection-state map uses non-reused identifiers rather than pointers to
 connection objects; finalization invalidates surviving statements.
 
@@ -86,16 +87,51 @@ SELECT materializes detached results. This favors simplicity and atomicity
 over scale: scans are linear, key validation for a multi-row update and
 DISTINCT may be quadratic, and writes copy the database. The shared protected
 map serializes execution; concurrent use of the same statement is not
-supported. No external database, C code, filesystem or durable storage is
-required.
+supported. No external database or C code is required. File access is
+optional and occurs only on opening a file-backed database, Commit or Close.
+
+## Minimal file persistence (V1)
+
+`Open (Filename)` loads an existing snapshot or starts an empty database
+that is written on explicit Commit or Close. A new private child
+`NATDB.Backend.Memory.Persistence` reads/writes tables using
+`Ada.Streams.Stream_IO` and the native `Table_Vectors.Vector'Input/Output`
+attributes. Files begin with `NATDB-MEM-001` and end with
+`NATDB-END-001`. The loader checks the header, end marker, schema, value
+types, row widths and basic constraints. A bad or truncated database is
+rejected. Only trusted local files are supported; there is no checksum
+and the native encoding is not guaranteed compatible across compilers,
+runtimes or architectures.
+
+Writes outside a transaction change RAM until Close or a later explicit
+transaction Commit. Writes inside a transaction save on Commit; Rollback
+restores the original dirty flag and tables. Close with an active
+transaction saves only the earlier standalone changes, discarding the
+uncommitted transaction. A clean Close does not rewrite a file. File-mode
+Finalization releases resources without saving. Always explicitly Commit
+or Close to persist and handle storage errors; a program crash can lose
+unsaved changes.
+
+Save first writes and closes Filename.tmp, then moves the existing
+Filename to Filename.bak and publishes the temporary file. The previous
+snapshot is retained in .bak. A failed publication is recoverable from the
+backup when the primary is missing; valid primary files take precedence,
+and corrupt primary files are not silently replaced. If only a temporary
+file remains after an interrupted first save, Open rejects it for manual
+inspection. The .tmp and .bak paths are reserved and should not be used
+for another file. Full snapshots are rewritten for dirty saves. No
+filesystem power-loss guarantees, cross-process locks or page cache are
+provided. One open connection per normalized filename is enforced within
+this process; accessing the same file concurrently via other processes or
+aliases is unsupported.
 
 ## Deferred features
 
 Implement the remaining ODBC minimum grammar before claiming conformance.
 Foreign keys, composite keys, defaults, further constraints, joins, arithmetic
 expressions, other aggregate functions, GROUP BY, HAVING, subqueries,
-indexes, views, triggers, ALTER TABLE, SQL transaction commands and file
-persistence are deferred. This list describes development scope, not the formal boundary of the reference grammar.
+indexes, views, triggers, ALTER TABLE, SQL transaction commands, page-based
+storage, portable file encoding and WAL are deferred. This list describes development scope, not the formal boundary of the reference grammar.
 
 ## Verification
 
@@ -107,8 +143,12 @@ Build and run with GNAT and GPRbuild:
 ```
 
 The runner rebuilds and runs the shared database, string (22 cases) and Ada
-type (nine rows) tests, the Memory-specific SQL/atomicity/lifetime test and
-the three existing examples in both assertion modes. Track remaining grammar
+type (nine rows) tests, the Memory-specific SQL/atomicity/lifetime test,
+the file persistence regression with cross-process reopen and the three
+existing examples in both assertion modes. Track remaining grammar
 coverage against the reference before claiming compliance.
 
-Status: initial working implementation, not full ODBC Minimum Grammar conformance. The Linux x86_64 GNAT 14.2.0/GPRbuild runner passed all four tests and three examples in both assertion modes.
+Status: initial working implementation, not full ODBC Minimum Grammar conformance.
+
+Local GNAT 14.2.0/GPRbuild: all five test programs, the separate cross-process
+reopen and three examples passed in both assertion modes.

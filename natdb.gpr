@@ -31,7 +31,7 @@ project NATDB is
          for Languages use ("Ada");
          for Source_Dirs use ("src/public", "src/core", "src/backend",
                               "src/backend/memory", "examples", "tests", "tests/memory");
-         for Main use Common_Mains & ("test_memory.adb");
+         for Main use Common_Mains & ("test_memory.adb", "test_memory_persistence.adb");
          for Exec_Dir use "bin/memory";
       when "mock" =>
          for Languages use ("Ada");

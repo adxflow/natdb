@@ -184,7 +184,30 @@ server, connection configuration or file is needed.
 All existing SQL examples and shared conformance tests run unchanged.
 Memory implements six SQL statements, typed parameters and values, SQL NULL,
 simple constraints, sorting, DISTINCT, COUNT(*) and real transactions.
-Each Open creates an isolated in-memory database; Close discards it.
+Parameterless Open creates an isolated, temporary in-memory database.
+The concrete Memory backend also accepts a filename, keeping the entire
+database in RAM and writing a complete snapshot at explicit Commit or Close:
+
+```ada
+-- Using a fresh file for the example:
+DB.Open ("people.natdb");
+DB.Execute ("CREATE TABLE Person (Id INTEGER PRIMARY KEY)");
+DB.Execute ("INSERT INTO Person VALUES (1)");
+DB.Close; -- Save pending standalone changes.
+
+DB.Open ("people.natdb"); -- Load existing tables and rows.
+DB.Close;
+```
+
+File mode intentionally does not write on each Execute. Use Begin_Transaction
+and Commit for an explicit save boundary before Close. Close discards an
+uncommitted transaction, preserving earlier standalone changes. Finalization
+releases resources but does not save pending writes; call Commit or Close
+explicitly and handle I/O errors. Version 1 uses Ada's native stream
+attributes and assumes the same compatible compiler/runtime and platform;
+it is not a portable interchange format. Only one owner per file is
+supported, and the .tmp/.bak sidecar names are reserved. There is no
+power-loss durability guarantee.
 The grammar is based on ODBC Minimum SQL Grammar but is not yet a complete
 implementation of that standard. See [MEMORY_SQL.md](MEMORY_SQL.md) for
 coverage and limits.
@@ -374,3 +397,15 @@ in both assertion modes, including new regressions for prepared-only,
 repeated, failed-execution, partial-result and empty-result resets. The
 native adapter also passed a strict C syntax check (-Wall -Wextra -Werror).
 Oracle MySQL server and Oracle Database server were not rerun for this fix.
+
+The initial Memory file persistence implementation was verified locally on
+Linux x86_64 with GNAT 14.2.0/GPRbuild on 2026-12-28. The Memory runner passed
+five automated test programs, a separate cross-process reopen invocation
+and three examples in both assertion modes, including exact round trips of
+all seven types, empty versus NULL, save boundaries, dirty-state rollback,
+retry after failed Commit/Close, backup recovery and rejection of malformed
+or truncated snapshots. SQLite, Mock and MySQL/MariaDB 11.8.9 with
+Connector/C 3.4.10 passed their full suites in both assertion modes.
+The Oracle C marker test passed; the Oracle database server suite was not
+rerun locally. No build warnings or test failures were reported in these
+successful runs.

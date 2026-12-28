@@ -289,8 +289,8 @@ without native imports or server configuration. It is not Mock: SQL is
 actually parsed and executed on independent databases owned by Open/Close.
 
 The concrete backend uses private discriminated Ada records for typed
-values, including distinct unbound and NULL states. Five private child
-packages separate Lexer, Parser, Values, Storage and Executor. Tables and
+values, including distinct unbound and NULL states. Private child packages
+separate Lexer, Parser, Values, Storage, Executor and Persistence. Tables and
 rows are standard Ada containers; the parse tree uses an arena of
 condition nodes. Prepare owns a command, typed bindings and result rows.
 Execution validates schema references and bindings; Reset clears bindings,
@@ -301,9 +301,29 @@ A protected map owns connection state, addressed through stable IDs.
 No statement or connection access value is required; explicit Close rejects
 live statements, and finalization invalidates them safely. Write commands
 use a complete candidate database and publish it only on success. Begin
-takes a separate snapshot, Commit drops it, and Rollback restores it,
-including DDL. Nested transactions are rejected. There is no durable storage
-or shared database between connections.
+takes a separate snapshot and saves the dirty flag; Rollback restores both,
+including DDL. Nested transactions are rejected. Parameterless Open keeps
+a private transient database. The concrete Open(Filename) overload adds
+optional snapshot persistence without changing the common interface.
+
+File mode is deliberately write-back: Execute modifies RAM, Commit saves
+dirty tables before ending a transaction, and explicit Close saves dirty
+standalone changes (the pre-transaction snapshot if a transaction is
+still open). Rollback never writes. Failed save leaves the connection and
+transaction available for retry or rollback. The protected map reserves
+the connection during a save, but Persistence performs all file I/O
+outside protected actions. File-mode Finalize releases the reservation
+without implicitly saving unsynced changes or swallowing write failures.
+
+Persistence uses Ada.Streams.Stream_IO and versioned native vector stream
+attributes, including a header and end marker. The companion files
+Filename.tmp and Filename.bak are reserved. A complete temporary snapshot
+is closed before moving the old file to its backup and publishing the new
+file. Open recovers a valid backup when the primary is missing; invalid
+primary input is rejected rather than silently replaced. No last valid
+snapshot is intentionally truncated. This is a local trusted-file format
+with no cross-runtime guarantee, no checksum, no synchronization against
+other processes or aliased paths and no guarantee of power-loss durability.
 
 The initial SQL subset and deliberate restrictions are in
 [MEMORY_SQL.md](MEMORY_SQL.md). The common API is unchanged. The strategy
@@ -388,3 +408,15 @@ in both assertion modes, including new regressions for prepared-only,
 repeated, failed-execution, partial-result and empty-result resets. The
 native adapter also passed a strict C syntax check (-Wall -Wextra -Werror).
 Oracle MySQL server and Oracle Database server were not rerun for this fix.
+
+The initial Memory file persistence implementation was verified locally on
+Linux x86_64 with GNAT 14.2.0/GPRbuild on 2026-12-28. The Memory runner passed
+five automated test programs, a separate cross-process reopen invocation
+and three examples in both assertion modes, including exact round trips of
+all seven types, empty versus NULL, save boundaries, dirty-state rollback,
+retry after failed Commit/Close, backup recovery and rejection of malformed
+or truncated snapshots. SQLite, Mock and MySQL/MariaDB 11.8.9 with
+Connector/C 3.4.10 passed their full suites in both assertion modes.
+The Oracle C marker test passed; the Oracle database server suite was not
+rerun locally. No build warnings or test failures were reported in these
+successful runs.

@@ -44,7 +44,11 @@ Initial development milestone: 0.1.0, verified SQLite reference, Mock and MySQL 
 - Keep Memory a separate pure Ada SQL engine; follow MEMORY_SQL.md for
   grammar coverage. Its private discriminated values are not a common API.
   Preserve exact decimal storage, typed parameters, atomic writes and
-  transactional rollback including DDL. Keep persistence separate.
+  transactional rollback including DDL. Keep file persistence in the private
+  Persistence child package and all file I/O outside protected actions.
+  File-mode Execute buffers in RAM; Commit and explicit Close save dirty
+  state. Preserve the previous file and transaction on save failure.
+  Finalization releases resources without implicit writes.
 - Preserve the documented lifecycle, type and transaction contracts in DESIGN.md.
 - Add a small backend-independent example and regression tests for new behavior.
 - Keep build scripts and the project file in the NAT style. Do not claim a
@@ -161,3 +165,15 @@ in both assertion modes, including new regressions for prepared-only,
 repeated, failed-execution, partial-result and empty-result resets. The
 native adapter also passed a strict C syntax check (-Wall -Wextra -Werror).
 Oracle MySQL server and Oracle Database server were not rerun for this fix.
+
+The initial Memory file persistence implementation was verified locally on
+Linux x86_64 with GNAT 14.2.0/GPRbuild on 2026-12-28. The Memory runner passed
+five automated test programs, a separate cross-process reopen invocation
+and three examples in both assertion modes, including exact round trips of
+all seven types, empty versus NULL, save boundaries, dirty-state rollback,
+retry after failed Commit/Close, backup recovery and rejection of malformed
+or truncated snapshots. SQLite, Mock and MySQL/MariaDB 11.8.9 with
+Connector/C 3.4.10 passed their full suites in both assertion modes.
+The Oracle C marker test passed; the Oracle database server suite was not
+rerun locally. No build warnings or test failures were reported in these
+successful runs.
