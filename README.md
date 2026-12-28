@@ -11,7 +11,7 @@ backend contract is defined in Ada, not by a particular database's C API.
 Initial development version **0.1.0**. SQLite is the verified reference backend.
 MySQL is implemented as a second backend using the native C prepared-statement
 API (Oracle MySQL client or MariaDB Connector/C); full server-backed verification
-is pending. Mock is a pure Ada scripted test double, not a SQL database.
+is pending. Mock is a verified pure Ada scripted test double, not a SQL database.
 PostgreSQL, Firebird, DuckDB, Oracle and ODBC remain possible future backends.
 
 ## Build and test
@@ -220,12 +220,12 @@ Compilation and execution of this lifecycle extension are pending because
 GNAT/GPRbuild are unavailable in the editing environment.
 
 The pure Ada Mock backend implements all 31 abstract NATDB operations.
-User-provided Linux GNAT/GPRbuild output confirms that `963bf2f` compiled,
-bound and linked. Its first assertion-enabled test stopped with
-`Reset retained bindings`; the assertion-disabled run did not start.
-The reset path now explicitly appends unbound values rather than relying
-on vector Set_Length to initialize reused storage. Regression coverage
-also checks partially rebound multi-parameter statements, and the redundant
-body context clause was removed. The corrected build and both assertion-mode
-runs remain pending. Mock results do not establish that SQL or transactions
-work on any real database.
+User-provided Linux GNAT/GPRbuild output on 2026-12-28 confirms that
+`e8b9b03` compiled, bound, linked and passed the Mock type, expectation,
+fault and lifetime tests in both assertion modes (enabled and disabled).
+The explicit unbound-value initialization fixes the earlier reset regression;
+partially rebound multi-parameter statements are also covered. No compiler
+warnings, errors or test failures appear in the successful supplied output.
+This verifies the Mock backend, not SQL execution or transaction semantics
+on a real database. The MySQL server-backed verification and the fresh
+SQLite run after the common Open extension remain pending.
