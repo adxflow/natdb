@@ -1,7 +1,7 @@
 project NATDB is
    type Assertion_Mode is ("enabled", "disabled");
    Assertions : Assertion_Mode := external ("NATDB_ASSERTIONS", "enabled");
-   type Backend_Mode is ("sqlite", "mysql");
+   type Backend_Mode is ("sqlite", "mysql", "mock");
    Backend : Backend_Mode := external ("NATDB_BACKEND", "sqlite");
 
    Common_Mains := ("hello.adb", "crud.adb", "transactions.adb",
@@ -21,6 +21,12 @@ project NATDB is
                               "src/backend/mysql", "examples", "tests", "tests/mysql");
          for Main use Common_Mains & ("test_mysql.adb");
          for Exec_Dir use "bin/mysql";
+      when "mock" =>
+         for Languages use ("Ada");
+         for Source_Dirs use ("src/public", "src/core", "src/backend",
+                              "src/backend/mock", "tests/mock");
+         for Main use ("test_mock.adb");
+         for Exec_Dir use "bin/mock";
    end case;
    for Object_Dir use "obj/" & Backend;
 
@@ -30,6 +36,7 @@ project NATDB is
             for Default_Switches ("C") use ("-std=gnu11", "-Wall", "-Wextra", "-g")
               & external_as_list ("NATDB_MYSQL_CFLAGS", " ");
          when "sqlite" => null;
+         when "mock" => null;
       end case;
       case Assertions is
          when "enabled" =>
@@ -45,6 +52,7 @@ project NATDB is
             for Default_Switches ("Ada") use ("-lsqlite3");
          when "mysql" =>
             for Default_Switches ("Ada") use external_as_list ("NATDB_MYSQL_LIBS", " ");
+         when "mock" => null;
       end case;
    end Linker;
 end NATDB;

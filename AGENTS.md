@@ -32,6 +32,9 @@ Initial development milestone: 0.1.0, verified SQLite reference backend; MySQL b
 - Preserve exact UTF-8 parameter bytes and own bound buffers. Never substitute
   bound data into raw SQL or rewrite markers inside quoted literals/comments.
   Keep string/parameter safety regressions in the shared test suite.
+- Keep Mock a pure Ada test double with scripted expectations and fault
+  injection. Its private fixture values are not a common data type API.
+  Do not implement a SQL parser or run real SQL conformance tests against Mock.
 - Preserve the documented lifecycle, type and transaction contracts in DESIGN.md.
 - Add a small backend-independent example and regression tests for new behavior.
 - Keep build scripts and the project file in the NAT style. Do not claim a
@@ -45,6 +48,9 @@ Initial development milestone: 0.1.0, verified SQLite reference backend; MySQL b
 # With a disposable configured MySQL schema:
 ./build-mysql.sh
 ./tests/run-mysql.sh
+# Ada-only scripted test double:
+./build-mock.sh
+./tests/run-mock.sh
 ```
 
 Run examples and both assertion modes, distinguish executed tests from
@@ -77,3 +83,9 @@ remain available. The shared `test_database` exercises Open/Close through
 `Connection_Type'Class`, a duplicate open, idempotent close and reopening.
 Compilation and execution of this lifecycle extension are pending because
 GNAT/GPRbuild are unavailable in the editing environment.
+
+The pure Ada Mock backend implements all 31 abstract NATDB operations.
+The static declaration/body coverage and shell syntax checks passed. Its
+Ada build and execution in both assertion modes are pending because
+GNAT/GPRbuild are unavailable in the editing environment. Mock results do
+not establish that SQL or transactions work on any real database.

@@ -11,8 +11,8 @@ backend contract is defined in Ada, not by a particular database's C API.
 Initial development version **0.1.0**. SQLite is the verified reference backend.
 MySQL is implemented as a second backend using the native C prepared-statement
 API (Oracle MySQL client or MariaDB Connector/C); full server-backed verification
-is pending. PostgreSQL, Firebird, DuckDB, Oracle and ODBC remain possible future
-backends.
+is pending. Mock is a pure Ada scripted test double, not a SQL database.
+PostgreSQL, Firebird, DuckDB, Oracle and ODBC remain possible future backends.
 
 ## Build and test
 
@@ -32,7 +32,8 @@ sudo apt install gnat gprbuild libsqlite3-dev
 The test script runs with assertions both enabled and disabled, like NAT.
 
 The backend is selected **at compile time** by `NATDB_BACKEND` in
-`natdb.gpr`. SQLite is the default; `mysql` selects the native MySQL driver.
+`natdb.gpr`. SQLite is the default; `mysql` selects the native MySQL driver,
+and `mock` selects the Ada-only test double.
 Each driver provides its own `NATDB.Backend.Selected` library-unit package
 renaming and the common concrete type `Database_Type`. Only the selected
 driver's source directory and linker settings are included. There is no
@@ -87,6 +88,51 @@ text, multiple live statements, reset and automatic finalization. The initial
 adapter has no custom TLS/authentication configuration; use a local test server
 for verification and configure/review transport security before remote use.
 
+### Mock (Ada only)
+
+The mock backend needs GNAT and GPRbuild but no native database development
+libraries or server. Build and run its own tests in both assertion modes:
+
+```sh
+./build-mock.sh
+./tests/run-mock.sh
+```
+
+The mock test executable is `bin/mock/test_mock`. The real SQL examples and
+conformance tests are intentionally not built for Mock: it neither interprets
+SQL nor stores actual database tables. Configure precise expectations, bind
+values and provide scripted rows before calling application code.
+
+```ada
+with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
+with NATDB.Backend; use NATDB.Backend;
+with NATDB.Backend.Mock; use NATDB.Backend.Mock;
+
+procedure Example is
+   DB : Mock_Type;
+begin
+   DB.Expect ("SELECT name", Columns => (1 => To_Unbounded_String ("name")));
+   DB.Add_Row ((1 => To_Value ("Ada")));
+   DB.Open;
+   declare
+      S : Statement_Type'Class := DB.Prepare ("SELECT name");
+   begin
+      S.Execute;
+      if not S.Next or else Text_Type'(S.Get (1)) /= "Ada" then
+         raise Program_Error with "Unexpected mock row";
+      end if;
+   end;
+   DB.Close;
+   DB.Verify;
+end Example;
+```
+
+`Expect` scripts preparations in FIFO order, including connection-level
+`Execute`. `Add_Row` appends to the last queued script. The typed mock-only
+`To_Value` constructors and `Null_Value` are fixture helpers; they do not
+change the common NATDB Set/Get interface. `Fail_Next` injects one-shot
+failures, and `Verify` rejects unfulfilled expectations and unconsumed faults.
+
 ## Example
 
 ```ada
@@ -125,13 +171,16 @@ src/core/            Shared internal helpers
 src/backend/         Database-independent interface (spec only)
 src/backend/sqlite/  Native SQLite driver and selected-package renaming
 src/backend/mysql/   Native MySQL driver, C ABI adapter and selected renaming
+src/backend/mock/    Pure Ada scripted test double
 examples/            Hello, CRUD and transactions
 tests/               Shared database, string and Ada type tests; test scripts
 tests/sqlite/        SQLite-specific regression tests
 tests/mysql/         MySQL-specific regression tests and type schema
+tests/mock/          Ada-only type, expectation, fault and lifecycle tests
 natdb.gpr            GPR project
 build-sqlite.sh      SQLite build
 build-mysql.sh       MySQL build
+build-mock.sh        Mock build
 ```
 
 Statements use Ada limited class-wide return objects (build-in-place); no
@@ -169,3 +218,9 @@ remain available. The shared `test_database` exercises Open/Close through
 `Connection_Type'Class`, a duplicate open, idempotent close and reopening.
 Compilation and execution of this lifecycle extension are pending because
 GNAT/GPRbuild are unavailable in the editing environment.
+
+The pure Ada Mock backend implements all 31 abstract NATDB operations.
+The static declaration/body coverage and shell syntax checks passed. Its
+Ada build and execution in both assertion modes are pending because
+GNAT/GPRbuild are unavailable in the editing environment. Mock results do
+not establish that SQL or transactions work on any real database.

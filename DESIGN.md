@@ -37,7 +37,8 @@ configuration; backend selection itself never depends on runtime configuration.
 SQLite uses its default in-memory connection. MySQL's parameterless Open reads
 `NATDB_MYSQL_HOST`, `NATDB_MYSQL_PORT`, `NATDB_MYSQL_USER`,
 `NATDB_MYSQL_PASSWORD` and `NATDB_MYSQL_DATABASE`. Explicit Open overloads
-remain backend-specific. MySQL binaries use `bin/mysql/`; SQLite retains `bin/`.
+remain backend-specific. MySQL binaries use `bin/mysql/`; Mock binaries use
+`bin/mock/`; SQLite retains `bin/`.
 
 The examples use a portable subset of SQL (basic CREATE/DROP TABLE,
 INSERT/UPDATE/DELETE/SELECT, INTEGER, VARCHAR, and explicitly bound
@@ -158,6 +159,37 @@ values. Raw multi-statement execution is not enabled. The initial adapter
 uses client-default security configuration without explicit TLS options;
 remote deployments need a separate transport security review.
 
+## Mock backend
+
+The Mock backend is a test double, not an in-memory SQL engine. It has no C
+imports, external database library, server, SQL parser or table storage.
+Script expectations in FIFO Prepare order with exact SQL and expected
+parameter values; attach predefined result rows and column names with Add_Row.
+Raw connection Execute uses a prepared statement and discards its result.
+Every expectation must be executed (including an injected execution failure)
+at least once. Reset clears bindings and replays the same script. Verify
+rejects queued/unfulfilled expectations, live statements, open transactions
+and unused one-shot faults. SQL comparisons are byte exact, not normalized.
+
+Fixture values are private, typed mock-only helpers. Bindings and results
+are copied into ordinary Ada standard-library containers; all seven typed
+Set/Get overloads and explicit NULL are implemented. Mock transactions only
+track the abstract lifecycle; they do not implement database isolation or
+rollback of data. Fail_Next injects Open, Prepare, Execute, Next, Begin,
+Commit or Rollback failures. Connection Close rejects live statements.
+A protected table of internal lifetime tokens shares only counters and
+fault flags; it is not a backend-selection registry. Finalization invalidates
+the owner and releases the token when the last statement is closed.
+No unchecked access, statement allocation/disposal or unchecked deallocation
+is needed. The connection must still outlive its statements in valid use.
+
+The Mock own suite uses class-wide dispatch, exact scripted parameters and
+results, all seven typed Set/Get overloads, NULL/empty distinction, reset,
+metadata, wrong SQL/parameters, one-shot faults and defensive lifetimes.
+The real SQLite/MySQL conformance tests do not run against Mock because
+their SQL requires a real engine. Do not treat scripted success as a
+database integration test.
+
 ## Verification
 
 User-provided Linux GNAT/GPRbuild output on 2026-12-28 confirms that commit
@@ -188,3 +220,9 @@ remain available. The shared `test_database` exercises Open/Close through
 `Connection_Type'Class`, a duplicate open, idempotent close and reopening.
 Compilation and execution of this lifecycle extension are pending because
 GNAT/GPRbuild are unavailable in the editing environment.
+
+The pure Ada Mock backend implements all 31 abstract NATDB operations.
+The static declaration/body coverage and shell syntax checks passed. Its
+Ada build and execution in both assertion modes are pending because
+GNAT/GPRbuild are unavailable in the editing environment. Mock results do
+not establish that SQL or transactions work on any real database.
