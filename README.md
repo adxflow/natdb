@@ -63,20 +63,29 @@ Use a **dedicated disposable, empty test schema** with `utf8mb4` and InnoDB.
 For a local test server, run as a database administrator (choose a password):
 
 ```sql
-CREATE DATABASE natdb_test CHARACTER SET utf8mb4;
+CREATE DATABASE natdb CHARACTER SET utf8mb4;
 CREATE USER 'natdb'@'127.0.0.1' IDENTIFIED BY 'choose-your-own-test-password';
-GRANT ALL PRIVILEGES ON natdb_test.* TO 'natdb'@'127.0.0.1';
+GRANT ALL PRIVILEGES ON natdb.* TO 'natdb'@'127.0.0.1';
 ```
 
-Set the connection settings in your shell (host/user/schema/port shown are
-the defaults). In Bash, read the password without echoing it:
+The test runner defaults to `natdb@127.0.0.1:3306/natdb` and prompts once
+for the password without echoing it. Only use a disposable test schema:
+
+```sh
+./tests/run-mysql.sh
+```
+
+All settings can be overridden with environment variables. For unattended
+runs, set `NATDB_MYSQL_PASSWORD` beforehand (an explicitly empty value is
+allowed). No credentials are committed. To run individual executables
+outside the test runner, configure the environment yourself; the library's
+parameterless Open still defaults to schema `natdb_test`:
 
 ```sh
 export NATDB_MYSQL_HOST=127.0.0.1 NATDB_MYSQL_PORT=3306
-export NATDB_MYSQL_USER=natdb NATDB_MYSQL_DATABASE=natdb_test
+export NATDB_MYSQL_USER=natdb NATDB_MYSQL_DATABASE=natdb
 read -r -s -p 'MySQL password: ' NATDB_MYSQL_PASSWORD; echo
 export NATDB_MYSQL_PASSWORD
-./tests/run-mysql.sh
 ./bin/mysql/hello
 ```
 

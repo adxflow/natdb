@@ -36,8 +36,10 @@ directory so native column mappings do not enter the common API. Drivers may off
 configuration; backend selection itself never depends on runtime configuration.
 SQLite uses its default in-memory connection. MySQL's parameterless Open reads
 `NATDB_MYSQL_HOST`, `NATDB_MYSQL_PORT`, `NATDB_MYSQL_USER`,
-`NATDB_MYSQL_PASSWORD` and `NATDB_MYSQL_DATABASE`. Explicit Open overloads
-remain backend-specific. MySQL binaries use `bin/mysql/`; Mock binaries use
+`NATDB_MYSQL_PASSWORD` and `NATDB_MYSQL_DATABASE`. The test runner defaults
+to the disposable `natdb` test schema and prompts once for the password;
+explicit settings override its defaults. The library's own default schema
+remains `natdb_test`. Explicit Open overloads remain backend-specific. MySQL binaries use `bin/mysql/`; Mock binaries use
 `bin/mock/`; SQLite retains `bin/`.
 
 The examples use a portable subset of SQL (basic CREATE/DROP TABLE,
