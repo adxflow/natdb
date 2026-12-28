@@ -210,9 +210,13 @@ The MySQL native adapter compiles with `gcc -std=gnu11 -Wall -Wextra -Werror`
 against MariaDB Connector/C 3.4.10 headers and links against the matching
 installed client library. Local C-level checks passed for copied text and
 numeric parameters, empty binary vs NULL, metadata and connection-failure
-cleanup. Shell syntax checks passed. GNAT/GPRbuild, the Oracle MySQL client
-library and a running MySQL/MariaDB server were unavailable here, so the
-MySQL Ada build and the complete server-backed suite remain pending.
+cleanup. Shell syntax checks passed. User-provided Linux GNAT/GPRbuild
+output on 2026-12-28 confirms that all seven MySQL programs compiled, bound
+and linked, including the native C adapter in the forced assertion-enabled
+build, without reported compiler warnings. Runtime testing stopped at the
+first Open with Connection_Error: the configured endpoint 127.0.0.1 was
+unreachable. No server-backed SQL test passed yet; the assertion-disabled
+run did not start. The user's exact client library version was not reported.
 
 The common connection lifecycle now includes the abstract parameterless
 `Open`, `Is_Open` and `Close`. Driver-specific explicit Open overloads
@@ -233,5 +237,5 @@ The explicit unbound-value initialization fixes the earlier reset regression;
 partially rebound multi-parameter statements are also covered. No compiler
 warnings, errors or test failures appear in the successful supplied output.
 This verifies the Mock backend, not SQL execution or transaction semantics
-on a real database. MySQL Ada compilation and server-backed verification
-remain pending.
+on a real database. The MySQL Ada/C build succeeded; server-backed
+verification remains pending.

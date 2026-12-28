@@ -11,7 +11,8 @@
 --  Client selection:    build-mysql.sh (pkg-config / client config utility)
 --
 --  The C adapter compiled and linked with MariaDB Connector/C 3.4.10.
---  Oracle MySQL client compilation and full Ada/server tests are pending.
+--  The Linux Ada/C build also succeeded; its client version was not reported.
+--  Server-backed testing is pending an accessible MySQL/MariaDB endpoint.
 ------------------------------------------------------------------------------
 
 with Ada.Finalization;
