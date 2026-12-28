@@ -12,7 +12,8 @@
 --
 --  The C adapter compiled and linked with MariaDB Connector/C 3.4.10.
 --  The Linux Ada/C build also succeeded; its client version was not reported.
---  Server-backed testing is pending an accessible MySQL/MariaDB endpoint.
+--  Full server-backed suite passed against MariaDB in both assertion modes.
+--  Oracle MySQL server verification remains pending.
 ------------------------------------------------------------------------------
 
 with Ada.Finalization;
