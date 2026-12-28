@@ -5,7 +5,8 @@ project NATDB is
    Backend : Backend_Mode := external ("NATDB_BACKEND", "sqlite");
 
    Common_Mains := ("hello.adb", "crud.adb", "transactions.adb",
-                    "test_database.adb", "test_strings.adb", "test_ada_types.adb");
+                    "test_database.adb", "test_strings.adb", "test_ada_types.adb",
+                    "test_bulk.adb");
 
    case Backend is
       when "sqlite" =>

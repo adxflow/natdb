@@ -257,6 +257,47 @@ end Example;
 change the common NATDB Set/Get interface. `Fail_Next` injects one-shot
 failures, and `Verify` rejects unfulfilled expectations and unconsumed faults.
 
+## Bulk data test
+
+The optional common `tests/test_bulk.adb` stress test runs on SQLite, MySQL,
+Oracle and Memory (RAM mode), not Mock. It is built with the normal project
+but kept separate from the quick regression runners. Run it in both assertion
+modes with:
+
+```sh
+./tests/run-bulk.sh sqlite
+./tests/run-bulk.sh memory
+./tests/run-bulk.sh mysql
+./tests/run-bulk.sh oracle
+```
+
+MySQL and Oracle require the same disposable database and environment settings
+as their regular test runners, including Oracle's explicit password. The test
+creates and removes its own `natdb_bulk` table; an existing table with that
+name is an error, not overwritten. Use a disposable schema and do not run
+concurrent bulk tests against the same schema.
+
+The default workload inserts 10,000 rows using a reused prepared statement,
+reads and verifies all their values, updates 5,000 rows, deletes 2,500 rows,
+checks the remaining 7,500 rows and rolls back an update of 1,000 rows.
+It verifies the complete ordered result, values and counts after each write
+and checks both the temporary and restored state for rollback. Checks remain
+active with assertions disabled. Wall-clock elapsed times are reported using
+`Ada.Real_Time`, including prepared statement lifecycle, bindings and commits
+for write phases, and row iteration and value verification for read phases.
+The rollback phase includes its update and verification before rollback.
+The timings are diagnostic, not pass/fail performance thresholds or comparable
+storage benchmarks (Memory and default SQLite are RAM-only; server settings
+and client round trips vary). The current Memory engine copies its table
+data for atomic writes and may take considerably longer at larger row counts.
+
+An optional row count of at least 20 scales the same workload:
+
+```sh
+./tests/run-bulk.sh memory 1000
+./tests/run-bulk.sh sqlite 100000
+```
+
 ## Example
 
 ```ada

@@ -53,6 +53,9 @@ Initial development milestone: 0.1.0, verified SQLite reference, Mock and MySQL 
   Finalization releases resources without implicit writes.
 - Preserve the documented lifecycle, type and transaction contracts in DESIGN.md.
 - Add a small backend-independent example and regression tests for new behavior.
+- Keep the optional shared bulk test separate from the quick regression suite.
+  Verify rows, values, affected-row counts and rollback in both assertion modes;
+  report timings without performance thresholds. Exclude Mock.
 - Keep build scripts and the project file in the NAT style. Do not claim a
   backend or test is supported/verified before implementation and execution.
 
@@ -73,6 +76,11 @@ Initial development milestone: 0.1.0, verified SQLite reference, Mock and MySQL 
 # Ada-only SQL engine:
 ./build-memory.sh
 ./tests/run-memory.sh
+# Optional shared bulk test (10,000 rows by default, both assertion modes):
+./tests/run-bulk.sh sqlite
+./tests/run-bulk.sh memory
+./tests/run-bulk.sh mysql
+./tests/run-bulk.sh oracle
 ```
 
 Run examples and both assertion modes, distinguish executed tests from
@@ -194,3 +202,19 @@ test suite also passed after pulling the Core removal (`4eed90c`). The Oracle
 server result is user-confirmed; no fresh Oracle server log was supplied.
 All five NATDB backends have therefore passed the regression suites after
 this change (MySQL verified against MariaDB).
+
+The optional shared bulk test (`tests/test_bulk.adb`, `tests/run-bulk.sh`)
+uses a reused prepared INSERT, commits the write phases, verifies each
+ordered row and affected-row count, and checks rollback restores the
+original values. It intentionally does not enforce timing thresholds.
+For the 10,000-row workload, the local assertion-enabled Memory run took
+81.37 s to insert and commit, 0.13 s to read and verify all rows, and
+16.75 s to update and commit 5,000 rows. This exposes the current cost
+of full-table candidate copying and linear/quadratic primary-key validation.
+These are diagnostic measurements of the unoptimized debug build, not a
+general database performance comparison.
+GNAT 14.2.0/GPRbuild on Linux x86_64 passed the 10,000-row bulk test
+against SQLite, Memory and MariaDB 11.8.9 in both assertion modes.
+The normal SQLite, Memory, Mock and MySQL/MariaDB suites also passed in
+both modes. The Oracle Ada backend and bulk test compiled in both modes,
+and its C marker test passed; the new Oracle server bulk run is pending.
