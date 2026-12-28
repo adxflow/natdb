@@ -30,8 +30,10 @@ Examples and shared conformance tests use `NATDB.Backend` and
 uses a test-only `Test_Type_Schema` spec from the selected backend's test
 directory so native column mappings do not enter the common API. Drivers may offer additional connection
 configuration; backend selection itself never depends on runtime configuration.
-SQLite currently uses its existing default in-memory connection. Server
-drivers will need an appropriate default connection configuration when added.
+SQLite uses its default in-memory connection. MySQL's parameterless Open reads
+`NATDB_MYSQL_HOST`, `NATDB_MYSQL_PORT`, `NATDB_MYSQL_USER`,
+`NATDB_MYSQL_PASSWORD` and `NATDB_MYSQL_DATABASE`. Explicit Open overloads
+remain backend-specific. MySQL binaries use `bin/mysql/`; SQLite retains `bin/`.
 
 The examples use a portable subset of SQL (basic CREATE/DROP TABLE,
 INSERT/UPDATE/DELETE/SELECT, INTEGER, VARCHAR, and explicitly bound
@@ -107,6 +109,51 @@ SQLite accepts positional ? placeholders natively. Other drivers must adapt
 the agreed portable subset; SQL syntax and additional capabilities may still
 vary by database.
 
+## MySQL backend
+
+The MySQL implementation uses the native client prepared-statement API
+(`mysql_stmt_prepare`, `mysql_stmt_bind_param`, `mysql_stmt_execute`,
+`mysql_stmt_bind_result`, `mysql_stmt_fetch`). There is no SQL string
+substitution or manual escaping of bound values. The client library's
+`MYSQL_BIND`/metadata layouts vary between Oracle MySQL and MariaDB;
+`natdb_mysql_native.c` compiles against the installed headers and exposes
+opaque native handles through C imports in the concrete Ada body. Ada
+retains the public interface, build-in-place lifetimes, state and type rules.
+
+| NATDB type | Recommended MySQL column | Notes |
+| --- | --- | --- |
+| Integer_Type | BIGINT | signed; out-of-range unsigned results rejected |
+| Real_Type | DOUBLE | native binary floating point |
+| Decimal_Type | DECIMAL(18,8) | bound as exact decimal text, retrieved without float conversion |
+| Boolean | BOOLEAN / TINYINT | only 0 and 1 |
+| Text_Type | VARCHAR / TEXT | utf8mb4, explicit lengths including NUL |
+| Timestamp_Type | VARCHAR(40) | UTC text preserves Ada fractional precision |
+| Binary_Type | BLOB / LONGBLOB | exact bytes, empty distinct from NULL |
+| NULL | NULL | explicit Set_Null |
+
+Native DATETIME(6) and TIMESTAMP(6) can be read as UTC time and used for
+representable values; those columns are limited to six fractional digits
+and native date ranges. For full Ada.Calendar.Time precision use VARCHAR(40).
+Exact decimal retrieval accepts DECIMAL, integer and valid decimal text;
+floating-point storage and excess nonzero fractional digits are rejected.
+Do not use FLOAT/DOUBLE or narrower DECIMAL columns for exact decimals.
+
+The connection requests utf8mb4, UTC session time, strict SQL mode and
+InnoDB as the default storage engine. The client is opened with
+CLIENT_FOUND_ROWS so unchanged matched UPDATEs are counted. The schemas used
+by examples/tests must themselves default to utf8mb4. MySQL DDL can cause
+implicit commits; use the transaction methods for transaction control and
+transactional tables. Explicit Close rejects outstanding statements;
+automatic finalization defers the native close until outstanding statements
+are released. Prepared results are buffered by the client so statements
+on the same connection can be interleaved, with memory proportional to
+result size. The common interface covers one result set per statement;
+prepared multi-result procedures are outside this first implementation.
+A raw Execute consumes and discards results; use Prepare/Set for untrusted
+values. Raw multi-statement execution is not enabled. The initial adapter
+uses client-default security configuration without explicit TLS options;
+remote deployments need a separate transport security review.
+
 ## Verification
 
 User-provided Linux GNAT/GPRbuild output on 2026-12-28 confirms that commit
@@ -122,3 +169,11 @@ backends and platforms remain unverified.
 
 The shared type test uses backend-specific test-only DDL (`Test_Type_Schema`)
 while its test logic and prepared statements are database-independent.
+
+The MySQL native adapter compiles with `gcc -std=gnu11 -Wall -Wextra -Werror`
+against MariaDB Connector/C 3.4.10 headers and links against the matching
+installed client library. Local C-level checks passed for copied text and
+numeric parameters, empty binary vs NULL, metadata and connection-failure
+cleanup. Shell syntax checks passed. GNAT/GPRbuild, the Oracle MySQL client
+library and a running MySQL/MariaDB server were unavailable here, so the
+MySQL Ada build and the complete server-backed suite remain pending.

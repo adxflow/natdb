@@ -1,0 +1,93 @@
+with Ada.Finalization;
+with System;
+
+package NATDB.Backend.MySQL is
+
+   type MySQL_Type is new Ada.Finalization.Limited_Controlled
+     and Connection_Type with private;
+
+   -- Parameterless Open uses NATDB_MYSQL_* environment variables.
+   procedure Open (DB : in out MySQL_Type);
+   procedure Open
+     (DB : in out MySQL_Type;
+      Host, User, Password, Database : String;
+      Port : Positive := 3306);
+
+   overriding function Is_Open
+     (DB : MySQL_Type) return Boolean;
+   overriding procedure Close (DB : in out MySQL_Type);
+   overriding procedure Execute (DB : in out MySQL_Type; SQL : String);
+   overriding function Prepare
+     (DB : in out MySQL_Type; SQL : String) return Statement_Type'Class;
+   overriding procedure Begin_Transaction (DB : in out MySQL_Type);
+   overriding procedure Commit (DB : in out MySQL_Type);
+   overriding procedure Rollback (DB : in out MySQL_Type);
+
+   -- Common concrete type name exposed by each selected backend.
+   subtype Database_Type is MySQL_Type;
+
+private
+
+   type MySQL_Type is new Ada.Finalization.Limited_Controlled
+     and Connection_Type with record
+      Handle : System.Address := System.Null_Address;
+      In_Transaction : Boolean := False;
+   end record;
+
+   overriding procedure Finalize (DB : in out MySQL_Type);
+
+   type Statement_State is (Ready, Running, At_Row, Exhausted, Failed, Closed);
+
+   type MySQL_Statement is new Ada.Finalization.Limited_Controlled
+     and Statement_Type with record
+      Handle    : System.Address := System.Null_Address;
+      State     : Statement_State := Closed;
+      Count     : Natural := 0;
+   end record;
+
+   overriding procedure Execute (Stmt : in out MySQL_Statement);
+   overriding function Next (Stmt : in out MySQL_Statement) return Boolean;
+   overriding procedure Reset (Stmt : in out MySQL_Statement);
+   overriding procedure Close (Stmt : in out MySQL_Statement);
+   overriding procedure Finalize (Stmt : in out MySQL_Statement);
+
+   overriding procedure Set
+     (Stmt : in out MySQL_Statement; Index : Parameter_Index; Value : Integer_Type);
+   overriding procedure Set
+     (Stmt : in out MySQL_Statement; Index : Parameter_Index; Value : Real_Type);
+   overriding procedure Set
+     (Stmt : in out MySQL_Statement; Index : Parameter_Index; Value : Decimal_Type);
+   overriding procedure Set
+     (Stmt : in out MySQL_Statement; Index : Parameter_Index; Value : Boolean);
+   overriding procedure Set
+     (Stmt : in out MySQL_Statement; Index : Parameter_Index; Value : Text_Type);
+   overriding procedure Set
+     (Stmt : in out MySQL_Statement; Index : Parameter_Index; Value : Timestamp_Type);
+   overriding procedure Set
+     (Stmt : in out MySQL_Statement; Index : Parameter_Index; Value : Binary_Type);
+   overriding procedure Set_Null
+     (Stmt : in out MySQL_Statement; Index : Parameter_Index);
+
+   overriding function Get
+     (Stmt : MySQL_Statement; Column : Column_Index) return Integer_Type;
+   overriding function Get
+     (Stmt : MySQL_Statement; Column : Column_Index) return Real_Type;
+   overriding function Get
+     (Stmt : MySQL_Statement; Column : Column_Index) return Decimal_Type;
+   overriding function Get
+     (Stmt : MySQL_Statement; Column : Column_Index) return Boolean;
+   overriding function Get
+     (Stmt : MySQL_Statement; Column : Column_Index) return Text_Type;
+   overriding function Get
+     (Stmt : MySQL_Statement; Column : Column_Index) return Timestamp_Type;
+   overriding function Get
+     (Stmt : MySQL_Statement; Column : Column_Index) return Binary_Type;
+   overriding function Is_Null
+     (Stmt : MySQL_Statement; Column : Column_Index) return Boolean;
+
+   overriding function Column_Count (Stmt : MySQL_Statement) return Natural;
+   overriding function Column_Name
+     (Stmt : MySQL_Statement; Column : Column_Index) return String;
+   overriding function Affected_Rows (Stmt : MySQL_Statement) return Natural;
+
+end NATDB.Backend.MySQL;

@@ -8,9 +8,11 @@ backend contract is defined in Ada, not by a particular database's C API.
 
 ## Status
 
-Initial development version **0.1.0**. SQLite is the first implemented backend.
-PostgreSQL, MariaDB, MySQL, Firebird, DuckDB, Oracle and ODBC are possible future
-backends, not implementations present in this repository.
+Initial development version **0.1.0**. SQLite is the verified reference backend.
+MySQL is implemented as a second backend using the native C prepared-statement
+API (Oracle MySQL client or MariaDB Connector/C); full server-backed verification
+is pending. PostgreSQL, Firebird, DuckDB, Oracle and ODBC remain possible future
+backends.
 
 ## Build and test
 
@@ -30,7 +32,7 @@ sudo apt install gnat gprbuild libsqlite3-dev
 The test script runs with assertions both enabled and disabled, like NAT.
 
 The backend is selected **at compile time** by `NATDB_BACKEND` in
-`natdb.gpr`. SQLite is the default and currently the only available backend.
+`natdb.gpr`. SQLite is the default; `mysql` selects the native MySQL driver.
 Each driver provides its own `NATDB.Backend.Selected` library-unit package
 renaming and the common concrete type `Database_Type`. Only the selected
 driver's source directory and linker settings are included. There is no
@@ -39,6 +41,49 @@ same selected package, basic SQL and 1-based positional `?` parameters.
 
 Examples create and drop their own `natdb_...` tables. Run them on a
 disposable database; SQLite opens an in-memory database by default.
+
+### MySQL
+
+Install a native client development package (Debian/Ubuntu example):
+
+```sh
+sudo apt install gnat gprbuild gcc pkg-config default-libmysqlclient-dev
+./build-mysql.sh
+```
+
+The build script discovers `mysqlclient` or MariaDB Connector/C via pkg-config
+(or the corresponding client config utility). Other installations may set
+`NATDB_MYSQL_CFLAGS` and `NATDB_MYSQL_LIBS` explicitly. MySQL executables go in
+`bin/mysql/`, so switching backends cannot accidentally reuse SQLite programs.
+
+Use a **dedicated disposable, empty test schema** with `utf8mb4` and InnoDB.
+For a local test server, run as a database administrator (choose a password):
+
+```sql
+CREATE DATABASE natdb_test CHARACTER SET utf8mb4;
+CREATE USER 'natdb'@'127.0.0.1' IDENTIFIED BY 'choose-your-own-test-password';
+GRANT ALL PRIVILEGES ON natdb_test.* TO 'natdb'@'127.0.0.1';
+```
+
+Set the connection settings in your shell (host/user/schema/port shown are
+the defaults). In Bash, read the password without echoing it:
+
+```sh
+export NATDB_MYSQL_HOST=127.0.0.1 NATDB_MYSQL_PORT=3306
+export NATDB_MYSQL_USER=natdb NATDB_MYSQL_DATABASE=natdb_test
+read -r -s -p 'MySQL password: ' NATDB_MYSQL_PASSWORD; echo
+export NATDB_MYSQL_PASSWORD
+./tests/run-mysql.sh
+./bin/mysql/hello
+```
+
+Applications can also call `NATDB.Backend.MySQL.Open` with explicit host,
+user, password, database and port. The common examples and all three shared
+conformance tests remain unchanged. The native tests additionally exercise
+matched updates, transactions, native DATETIME(6), long and NUL-containing
+text, multiple live statements, reset and automatic finalization. The initial
+adapter has no custom TLS/authentication configuration; use a local test server
+for verification and configure/review transport security before remote use.
 
 ## Example
 
@@ -77,11 +122,14 @@ src/public/          Root package
 src/core/            Shared internal helpers
 src/backend/         Database-independent interface (spec only)
 src/backend/sqlite/  Native SQLite driver and selected-package renaming
+src/backend/mysql/   Native MySQL driver, C ABI adapter and selected renaming
 examples/            Hello, CRUD and transactions
 tests/               Shared database, string and Ada type tests; test scripts
 tests/sqlite/        SQLite-specific regression tests
+tests/mysql/         MySQL-specific regression tests and type schema
 natdb.gpr            GPR project
 build-sqlite.sh      SQLite build
+build-mysql.sh       MySQL build
 ```
 
 Statements use Ada limited class-wide return objects (build-in-place); no
@@ -104,3 +152,11 @@ versus NULL, bound buffer ownership, SQL-like input, exact decimal values,
 UTC timestamps, binary values and all typed Set/Get overloads.
 The shared type test uses driver-specific test-only DDL (`Test_Type_Schema`)
 while its test logic and prepared statements are database-independent.
+
+The MySQL native adapter compiles with `gcc -std=gnu11 -Wall -Wextra -Werror`
+against MariaDB Connector/C 3.4.10 headers and links against the matching
+installed client library. Local C-level checks passed for copied text and
+numeric parameters, empty binary vs NULL, metadata and connection-failure
+cleanup. Shell syntax checks passed. GNAT/GPRbuild, the Oracle MySQL client
+library and a running MySQL/MariaDB server were unavailable here, so the
+MySQL Ada build and the complete server-backed suite remain pending.

@@ -1,7 +1,7 @@
 # NATDB — contributor guide
 
 Repository: adxflow/natdb. Project: Native Ada Database Toolkit.
-Initial development milestone: 0.1.0, SQLite backend.
+Initial development milestone: 0.1.0, verified SQLite reference backend; MySQL backend verification pending.
 
 ## Architecture rules
 
@@ -11,7 +11,9 @@ Initial development milestone: 0.1.0, SQLite backend.
 - Use the existing native Ada decimal fixed point and Ada.Calendar.Time.
   Do not introduce Big_Integer decimal wrappers, custom date/time records,
   type enumerations, variant records or public Generics without agreement.
-- Keep native C imports in concrete backend bodies.
+- Keep native C imports in concrete backend bodies. A backend-local C ABI
+  adapter may use installed native headers for layout-sensitive structures
+  (e.g. MYSQL_BIND); never expose that adapter through the common API.
 - Select the backend at compile time via NATDB_BACKEND in natdb.gpr. Each
   driver provides a spec-only NATDB.Backend.Selected package renaming, a
   Database_Type and a default Open. No runtime backend selection.
@@ -38,6 +40,9 @@ Initial development milestone: 0.1.0, SQLite backend.
 ```sh
 ./build-sqlite.sh
 ./tests/run.sh
+# With a disposable configured MySQL schema:
+./build-mysql.sh
+./tests/run-mysql.sh
 ```
 
 Run examples and both assertion modes, distinguish executed tests from
@@ -55,3 +60,11 @@ backends and platforms remain unverified.
 
 The shared type test uses backend-specific test-only DDL (`Test_Type_Schema`)
 while its test logic and prepared statements are database-independent.
+
+The MySQL native adapter compiles with `gcc -std=gnu11 -Wall -Wextra -Werror`
+against MariaDB Connector/C 3.4.10 headers and links against the matching
+installed client library. Local C-level checks passed for copied text and
+numeric parameters, empty binary vs NULL, metadata and connection-failure
+cleanup. Shell syntax checks passed. GNAT/GPRbuild, the Oracle MySQL client
+library and a running MySQL/MariaDB server were unavailable here, so the
+MySQL Ada build and the complete server-backed suite remain pending.
