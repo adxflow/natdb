@@ -31,6 +31,23 @@
 --  Timestamp_Type uses UTC date/time text with Ada.Calendar precision.
 --  Text uses UTF-8 bytes with explicit lengths, including embedded NUL.
 --  Empty text and empty blobs are distinct from SQL NULL.
+--
+--  Native C parameter bindings
+--
+--  NATDB type           SQLite C function       C value / representation
+--  -------------------  ----------------------  ------------------------
+--  Integer_Type         sqlite3_bind_int64      sqlite3_int64
+--  Real_Type            sqlite3_bind_double     double
+--  Decimal_Type         sqlite3_bind_text       Decimal text
+--  Text_Type            sqlite3_bind_text       UTF-8 bytes
+--  Timestamp_Type       sqlite3_bind_text       UTC date/time text
+--  Binary_Type          sqlite3_bind_blob       Binary bytes
+--  Boolean              sqlite3_bind_int64      sqlite3_int64 (0 or 1)
+--  NULL                 sqlite3_bind_null       No value
+--
+--  Text and binary values use explicit int byte lengths and
+--  SQLITE_TRANSIENT. Empty binary values use sqlite3_bind_zeroblob
+--  with a zero length instead of a NULL pointer.
 ------------------------------------------------------------------------------
 
 with Ada.Finalization;
