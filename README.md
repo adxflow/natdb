@@ -6,14 +6,20 @@ object-oriented SQL interface with native database backends.
 NATDB is independent of [NAT](https://github.com/adxflow/nat) and IMO. Its
 backend contract is defined in Ada, not by a particular database's C API.
 
+The seven native data types are `Integer_Type`, `Float_Type`, `Text_Type`,
+`Time_Type`, `Binary_Type`, `Boolean_Type` and `Decimal_Type`. The latter
+is decimal fixed point; `Boolean_Type` is a subtype of Ada Boolean. The
+status functions retain ordinary Boolean results.
+
 ## Status
 
 Initial development version **0.1.0**. SQLite is the verified reference backend.
 MySQL is implemented as a second backend using the native C prepared-statement
 API (Oracle MySQL client or MariaDB Connector/C); the full suite passed against
 MariaDB. Oracle MySQL server verification remains pending. Mock is a verified pure Ada scripted test double, not a SQL database.
-Oracle Database has a new native OCI backend (development; SDK build and
-server-backed verification pending). PostgreSQL, Firebird, DuckDB and ODBC
+Oracle Database has a native OCI backend (development; the user reported a
+successful SDK build before the data type rename; server-backed verification
+remains pending). PostgreSQL, Firebird, DuckDB and ODBC
 remain possible future backends.
 
 ## Build and test
@@ -312,3 +318,8 @@ warnings, errors or test failures appear in the successful supplied output.
 This verifies the Mock backend, not SQL execution or transaction semantics
 on a real database. The MySQL backend passed the full suite against MariaDB in both assertion
 modes; Oracle MySQL remains separately unverified.
+
+The `Float_Type`, `Time_Type` and `Boolean_Type` naming migration has been
+checked statically across all four backends. The shared type test and Mock test
+cover Boolean true, false, SQL NULL and invalid integer Boolean values. Re-run
+the backend test suites after this migration; no new native test run is claimed.

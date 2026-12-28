@@ -16,6 +16,10 @@
   Close is idempotent when already closed.
 - Parameters and result columns are 1-based. Overloaded Set/Get use the native
   Ada types directly; SQL NULL is Set_Null/Is_Null, not an additional type.
+- The seven NATDB data types are Integer_Type, Float_Type, Text_Type,
+  Time_Type, Binary_Type, Boolean_Type and Decimal_Type. Boolean_Type is a
+  subtype of Standard.Boolean, so data Set/Get uses it without conversion.
+  Status predicates (Is_Open, Next, Is_Null) retain plain Ada Boolean.
 - No universal SQL dialect, schema generator or additional type enum.
 
 ## Compile-time backend selection
@@ -92,11 +96,11 @@ rolls it back in SQLite. Connection methods reject closed handles.
 | NATDB type | SQLite storage | Notes |
 | --- | --- | --- |
 | Integer_Type | INTEGER | signed 64-bit |
-| Real_Type | REAL | native double precision, not exact decimals |
+| Float_Type | REAL | native double precision, not exact decimals |
 | Decimal_Type | TEXT | use **TEXT affinity** explicitly (18 digits, 8 fractional); exact values, not SQL numeric arithmetic |
-| Boolean | INTEGER | only 0 and 1 |
+| Boolean_Type | INTEGER | only 0 and 1 |
 | Text_Type | TEXT | UTF-8 bytes with explicit length, including NUL |
-| Timestamp_Type | TEXT | UTC ISO-like date/time with fractional seconds, Ada.Calendar range/precision |
+| Time_Type | TEXT | UTC ISO-like date/time with fractional seconds, Ada.Calendar range/precision |
 | Binary_Type | BLOB | empty blob distinct from NULL |
 | NULL | NULL | explicit Set_Null |
 
@@ -104,7 +108,7 @@ SQLite's NUMERIC or REAL affinity can convert decimal text to binary float;
 use TEXT columns for exact decimal values. Decimal retrieval rejects REAL
 and excess nonzero fractional digits, and accepts integer values in range.
 SQL sorting/arithmetic on decimal text may differ from decimal arithmetic.
-Get(Real_Type) also permits integer storage. Date/time mapping intentionally
+Get(Float_Type) also permits integer storage. Date/time mapping intentionally
 uses the single Ada.Calendar.Time type; no custom civil-date records.
 
 SQLite starts transactions with BEGIN and uses foreign keys and a 5-second
@@ -131,11 +135,11 @@ retains the public interface, build-in-place lifetimes, state and type rules.
 | NATDB type | Recommended MySQL column | Notes |
 | --- | --- | --- |
 | Integer_Type | BIGINT | signed; out-of-range unsigned results rejected |
-| Real_Type | DOUBLE | native binary floating point |
+| Float_Type | DOUBLE | native binary floating point |
 | Decimal_Type | DECIMAL(18,8) | bound as exact decimal text, retrieved without float conversion |
-| Boolean | BOOLEAN / TINYINT | only 0 and 1 |
+| Boolean_Type | BOOLEAN / TINYINT | only 0 and 1 |
 | Text_Type | VARCHAR / TEXT | utf8mb4, explicit lengths including NUL |
-| Timestamp_Type | VARCHAR(40) | UTC text preserves Ada fractional precision |
+| Time_Type | VARCHAR(40) | UTC text preserves Ada fractional precision |
 | Binary_Type | BLOB / LONGBLOB | exact bytes, empty distinct from NULL |
 | NULL | NULL | explicit Set_Null |
 
@@ -179,12 +183,12 @@ OCIBindByPos, OCIStmtExecute, OCIDefineByPos2 and OCIStmtFetch2.
 | NATDB type | Recommended Oracle column | OCI parameter binding |
 | --- | --- | --- |
 | Integer_Type | NUMBER(19,0) | SQLT_INT, signed 64-bit |
-| Real_Type | BINARY_DOUBLE | SQLT_BDOUBLE |
+| Float_Type | BINARY_DOUBLE | SQLT_BDOUBLE |
 | Decimal_Type | NUMBER(18,8) | SQLT_CHR, exact decimal text |
 | Text_Type | VARCHAR2 / CLOB | SQLT_CHR or SQLT_CLOB |
-| Timestamp_Type | TIMESTAMP(9) | SQLT_TIMESTAMP, native descriptor |
+| Time_Type | TIMESTAMP(9) | SQLT_TIMESTAMP, native descriptor |
 | Binary_Type | BLOB | SQLT_BLOB, temporary locator |
-| Boolean | NUMBER(1,0) | SQLT_INT, 0 or 1 |
+| Boolean_Type | NUMBER(1,0) | SQLT_INT, 0 or 1 |
 | NULL | NULL | NULL indicator -1 |
 
 The client environment uses AL32UTF8; the database should also use AL32UTF8.
@@ -322,3 +326,8 @@ warnings, errors or test failures appear in the successful supplied output.
 This verifies the Mock backend, not SQL execution or transaction semantics
 on a real database. The MySQL backend passed the full suite against MariaDB in both assertion
 modes; Oracle MySQL remains separately unverified.
+
+The `Float_Type`, `Time_Type` and `Boolean_Type` naming migration has been
+checked statically across all four backends. The shared type test and Mock test
+cover Boolean true, false, SQL NULL and invalid integer Boolean values. Re-run
+the backend test suites after this migration; no new native test run is claimed.

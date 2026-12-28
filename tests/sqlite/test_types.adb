@@ -9,7 +9,7 @@ procedure Test_Types is
    use type Ada.Calendar.Time;
    use type Ada.Streams.Stream_Element_Array;
    DB : SQLite.SQLite_Type;
-   Stamp : constant Timestamp_Type :=
+   Stamp : constant Time_Type :=
      Ada.Calendar.Formatting.Time_Of (2026, 12, 28, 12, 34, 56, 0.123456789, Time_Zone => 0);
    Amount : constant Decimal_Type := 1234567890.12345678;
    Blob : constant Binary_Type := (0, 42, 255);
@@ -29,9 +29,9 @@ begin
         DB.Prepare ("INSERT INTO types VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
    begin
       Stmt.Set (1, Integer_Type'First);
-      Stmt.Set (2, Real_Type'(1.25));
+      Stmt.Set (2, Float_Type'(1.25));
       Stmt.Set (3, Amount);
-      Stmt.Set (4, True);
+      Stmt.Set (4, Boolean_Type'(True));
       Stmt.Set (5, Text);
       Stmt.Set (6, Stamp);
       Stmt.Set (7, Blob);
@@ -48,11 +48,11 @@ begin
       Stmt.Execute;
       Check (Stmt.Next, "row");
       Check (Integer_Type'(Stmt.Get (1)) = Integer_Type'First, "integer");
-      Check (Real_Type'(Stmt.Get (2)) = 1.25, "real");
+      Check (Float_Type'(Stmt.Get (2)) = 1.25, "real");
       Check (Decimal_Type'(Stmt.Get (3)) = Amount, "exact decimal");
-      Check (Boolean'(Stmt.Get (4)), "boolean");
+      Check (Boolean_Type'(Stmt.Get (4)), "boolean");
       Check (Text_Type'(Stmt.Get (5)) = Text, "UTF-8/NUL");
-      Check (Timestamp_Type'(Stmt.Get (6)) = Stamp, "timestamp precision");
+      Check (Time_Type'(Stmt.Get (6)) = Stamp, "timestamp precision");
       Check (Binary_Type'(Stmt.Get (7)) = Blob, "binary");
       Check (Stmt.Is_Null (8), "null");
       Check (not Stmt.Is_Null (9) and then Text_Type'(Stmt.Get (9)) = "", "empty text");

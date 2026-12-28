@@ -20,16 +20,16 @@
 --  NATDB type           MySQL / MariaDB type
 --  -------------------  ----------------------
 --  Integer_Type         BIGINT (signed)
---  Real_Type            DOUBLE
+--  Float_Type           DOUBLE
 --  Decimal_Type         DECIMAL(18,8)
 --  Text_Type            VARCHAR / TEXT family (utf8mb4)
---  Timestamp_Type       VARCHAR(40)
+--  Time_Type            VARCHAR(40)
 --  Binary_Type          BLOB / LONGBLOB
---  Boolean              BOOLEAN / TINYINT (0 or 1)
+--  Boolean_Type         BOOLEAN / TINYINT (0 or 1)
 --  NULL                 NULL (Set_Null / Is_Null)
 --
 --  Exact decimals are bound as text and retrieved without float conversion.
---  Timestamp_Type uses UTC text for full Ada.Calendar precision; native
+--  Time_Type      uses UTC text for full Ada.Calendar precision; native
 --  DATETIME(6) / TIMESTAMP(6) support only representable values with up to
 --  six fractional digits.
 --  TEXT family: TINYTEXT, TEXT, MEDIUMTEXT and LONGTEXT.
@@ -41,12 +41,12 @@
 --  NATDB type           MySQL binding         C value / representation
 --  -------------------  --------------------  ------------------------
 --  Integer_Type         MYSQL_TYPE_LONGLONG   int64_t
---  Real_Type            MYSQL_TYPE_DOUBLE     double
+--  Float_Type           MYSQL_TYPE_DOUBLE     double
 --  Decimal_Type         MYSQL_TYPE_STRING     Decimal text
 --  Text_Type            MYSQL_TYPE_STRING     UTF-8 bytes
---  Timestamp_Type       MYSQL_TYPE_STRING     UTC date/time text
+--  Time_Type            MYSQL_TYPE_STRING     UTC date/time text
 --  Binary_Type          MYSQL_TYPE_BLOB       Binary bytes
---  Boolean              MYSQL_TYPE_LONGLONG   int64_t (0 or 1)
+--  Boolean_Type         MYSQL_TYPE_LONGLONG   int64_t (0 or 1)
 --  NULL                 MYSQL_TYPE_NULL       No value
 --
 --  Text and binary values are passed as const void * with an explicit
@@ -109,15 +109,15 @@ private
    overriding procedure Set
      (Stmt : in out MySQL_Statement; Index : Parameter_Index; Value : Integer_Type);
    overriding procedure Set
-     (Stmt : in out MySQL_Statement; Index : Parameter_Index; Value : Real_Type);
+     (Stmt : in out MySQL_Statement; Index : Parameter_Index; Value : Float_Type);
    overriding procedure Set
      (Stmt : in out MySQL_Statement; Index : Parameter_Index; Value : Decimal_Type);
    overriding procedure Set
-     (Stmt : in out MySQL_Statement; Index : Parameter_Index; Value : Boolean);
+     (Stmt : in out MySQL_Statement; Index : Parameter_Index; Value : Boolean_Type);
    overriding procedure Set
      (Stmt : in out MySQL_Statement; Index : Parameter_Index; Value : Text_Type);
    overriding procedure Set
-     (Stmt : in out MySQL_Statement; Index : Parameter_Index; Value : Timestamp_Type);
+     (Stmt : in out MySQL_Statement; Index : Parameter_Index; Value : Time_Type);
    overriding procedure Set
      (Stmt : in out MySQL_Statement; Index : Parameter_Index; Value : Binary_Type);
    overriding procedure Set_Null
@@ -126,15 +126,15 @@ private
    overriding function Get
      (Stmt : MySQL_Statement; Column : Column_Index) return Integer_Type;
    overriding function Get
-     (Stmt : MySQL_Statement; Column : Column_Index) return Real_Type;
+     (Stmt : MySQL_Statement; Column : Column_Index) return Float_Type;
    overriding function Get
      (Stmt : MySQL_Statement; Column : Column_Index) return Decimal_Type;
    overriding function Get
-     (Stmt : MySQL_Statement; Column : Column_Index) return Boolean;
+     (Stmt : MySQL_Statement; Column : Column_Index) return Boolean_Type;
    overriding function Get
      (Stmt : MySQL_Statement; Column : Column_Index) return Text_Type;
    overriding function Get
-     (Stmt : MySQL_Statement; Column : Column_Index) return Timestamp_Type;
+     (Stmt : MySQL_Statement; Column : Column_Index) return Time_Type;
    overriding function Get
      (Stmt : MySQL_Statement; Column : Column_Index) return Binary_Type;
    overriding function Is_Null

@@ -405,7 +405,7 @@ package body NATDB.Backend.SQLite is
    end Set;
 
    overriding procedure Set
-     (Stmt : in out SQLite_Statement; Index : Parameter_Index; Value : Real_Type) is
+     (Stmt : in out SQLite_Statement; Index : Parameter_Index; Value : Float_Type) is
    begin
       Check (Stmt.DB_Handle, Native_Bind_Real (Stmt.Handle, Parameter (Stmt, Index),
              C.double (Value)), "bind real");
@@ -427,13 +427,13 @@ package body NATDB.Backend.SQLite is
    end Set;
 
    overriding procedure Set
-     (Stmt : in out SQLite_Statement; Index : Parameter_Index; Value : Boolean) is
+     (Stmt : in out SQLite_Statement; Index : Parameter_Index; Value : Boolean_Type) is
    begin
-      Stmt.Set (Index, Integer_Type'(Boolean'Pos (Value)));
+      Stmt.Set (Index, Integer_Type'(Boolean_Type'Pos (Value)));
    end Set;
 
    overriding procedure Set
-     (Stmt : in out SQLite_Statement; Index : Parameter_Index; Value : Timestamp_Type) is
+     (Stmt : in out SQLite_Statement; Index : Parameter_Index; Value : Time_Type) is
       Y : Ada.Calendar.Year_Number;
       M : Ada.Calendar.Month_Number;
       D : Ada.Calendar.Day_Number;
@@ -479,13 +479,13 @@ package body NATDB.Backend.SQLite is
    end Get;
 
    overriding function Get
-     (Stmt : SQLite_Statement; Column : Column_Index) return Real_Type is
+     (Stmt : SQLite_Statement; Column : Column_Index) return Float_Type is
       K : constant C.int := Kind (Stmt, Column);
    begin
       if K /= Float_Code and then K /= Int_Code then
          raise Statement_Error with "NULL or incompatible real";
       end if;
-      return Real_Type (Native_Column_Real (Stmt.Handle, Column_Number (Stmt, Column)));
+      return Float_Type (Native_Column_Real (Stmt.Handle, Column_Number (Stmt, Column)));
    end Get;
 
    overriding function Get
@@ -557,7 +557,7 @@ package body NATDB.Backend.SQLite is
    end Get;
 
    overriding function Get
-     (Stmt : SQLite_Statement; Column : Column_Index) return Boolean is
+     (Stmt : SQLite_Statement; Column : Column_Index) return Boolean_Type is
       V : constant Integer_Type := Stmt.Get (Column);
    begin
       case V is
@@ -568,7 +568,7 @@ package body NATDB.Backend.SQLite is
    end Get;
 
    overriding function Get
-     (Stmt : SQLite_Statement; Column : Column_Index) return Timestamp_Type is
+     (Stmt : SQLite_Statement; Column : Column_Index) return Time_Type is
       S : constant String := Text_Type'(Stmt.Get (Column));
    begin
       if S'Length = 19 then

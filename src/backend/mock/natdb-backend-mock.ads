@@ -21,11 +21,11 @@ package NATDB.Backend.Mock is
    Null_Value : constant Value_Type;
 
    function To_Value (Item : Integer_Type) return Value_Type;
-   function To_Value (Item : Real_Type) return Value_Type;
+   function To_Value (Item : Float_Type) return Value_Type;
    function To_Value (Item : Decimal_Type) return Value_Type;
-   function To_Value (Item : Boolean) return Value_Type;
+   function To_Value (Item : Boolean_Type) return Value_Type;
    function To_Value (Item : Text_Type) return Value_Type;
-   function To_Value (Item : Timestamp_Type) return Value_Type;
+   function To_Value (Item : Time_Type) return Value_Type;
    function To_Value (Item : Binary_Type) return Value_Type;
 
    type Value_List is array (Positive range <>) of Value_Type;
@@ -66,14 +66,14 @@ private
    type Value_Kind is
      (Null_Kind, Integer_Kind, Real_Kind, Decimal_Kind, Boolean_Kind,
       Text_Kind, Timestamp_Kind, Binary_Kind);
-   Default_Time : constant Timestamp_Type := Ada.Calendar.Time_Of (2000, 1, 1);
+   Default_Time : constant Time_Type := Ada.Calendar.Time_Of (2000, 1, 1);
    type Value_Type is record
       Kind    : Value_Kind := Null_Kind;
       Integer_Value : Integer_Type := 0;
-      Real_Value    : Real_Type := 0.0;
+      Real_Value    : Float_Type := 0.0;
       Decimal_Value : Decimal_Type := 0.0;
-      Boolean_Value : Boolean := False;
-      Time_Value    : Timestamp_Type := Default_Time;
+      Boolean_Value : Boolean_Type := False;
+      Time_Value    : Time_Type := Default_Time;
       Bytes         : Ada.Strings.Unbounded.Unbounded_String;
    end record;
 
@@ -133,15 +133,15 @@ private
    overriding procedure Set
      (Stmt : in out Mock_Statement; Index : Parameter_Index; Value : Integer_Type);
    overriding procedure Set
-     (Stmt : in out Mock_Statement; Index : Parameter_Index; Value : Real_Type);
+     (Stmt : in out Mock_Statement; Index : Parameter_Index; Value : Float_Type);
    overriding procedure Set
      (Stmt : in out Mock_Statement; Index : Parameter_Index; Value : Decimal_Type);
    overriding procedure Set
-     (Stmt : in out Mock_Statement; Index : Parameter_Index; Value : Boolean);
+     (Stmt : in out Mock_Statement; Index : Parameter_Index; Value : Boolean_Type);
    overriding procedure Set
      (Stmt : in out Mock_Statement; Index : Parameter_Index; Value : Text_Type);
    overriding procedure Set
-     (Stmt : in out Mock_Statement; Index : Parameter_Index; Value : Timestamp_Type);
+     (Stmt : in out Mock_Statement; Index : Parameter_Index; Value : Time_Type);
    overriding procedure Set
      (Stmt : in out Mock_Statement; Index : Parameter_Index; Value : Binary_Type);
    overriding procedure Set_Null
@@ -150,15 +150,15 @@ private
    overriding function Get
      (Stmt : Mock_Statement; Column : Column_Index) return Integer_Type;
    overriding function Get
-     (Stmt : Mock_Statement; Column : Column_Index) return Real_Type;
+     (Stmt : Mock_Statement; Column : Column_Index) return Float_Type;
    overriding function Get
      (Stmt : Mock_Statement; Column : Column_Index) return Decimal_Type;
    overriding function Get
-     (Stmt : Mock_Statement; Column : Column_Index) return Boolean;
+     (Stmt : Mock_Statement; Column : Column_Index) return Boolean_Type;
    overriding function Get
      (Stmt : Mock_Statement; Column : Column_Index) return Text_Type;
    overriding function Get
-     (Stmt : Mock_Statement; Column : Column_Index) return Timestamp_Type;
+     (Stmt : Mock_Statement; Column : Column_Index) return Time_Type;
    overriding function Get
      (Stmt : Mock_Statement; Column : Column_Index) return Binary_Type;
    overriding function Is_Null

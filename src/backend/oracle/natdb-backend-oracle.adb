@@ -426,7 +426,7 @@ package body NATDB.Backend.Oracle is
    end Set;
 
    overriding procedure Set
-     (Stmt : in out Oracle_Statement; Index : Parameter_Index; Value : Real_Type) is
+     (Stmt : in out Oracle_Statement; Index : Parameter_Index; Value : Float_Type) is
       P : constant C.unsigned_long := Parameter (Stmt, Index);
    begin
       Check (Stmt, Native_Bind_Real (Stmt.Handle, P, C.double (Value)), "bind real");
@@ -454,13 +454,13 @@ package body NATDB.Backend.Oracle is
    end Set;
 
    overriding procedure Set
-     (Stmt : in out Oracle_Statement; Index : Parameter_Index; Value : Boolean) is
+     (Stmt : in out Oracle_Statement; Index : Parameter_Index; Value : Boolean_Type) is
    begin
-      Stmt.Set (Index, Integer_Type'(Boolean'Pos (Value)));
+      Stmt.Set (Index, Integer_Type'(Boolean_Type'Pos (Value)));
    end Set;
 
    overriding procedure Set
-     (Stmt : in out Oracle_Statement; Index : Parameter_Index; Value : Timestamp_Type) is
+     (Stmt : in out Oracle_Statement; Index : Parameter_Index; Value : Time_Type) is
       P : constant C.unsigned_long := Parameter (Stmt, Index);
       Y : Ada.Calendar.Year_Number;
       M : Ada.Calendar.Month_Number;
@@ -513,7 +513,7 @@ package body NATDB.Backend.Oracle is
    end Get;
 
    overriding function Get
-     (Stmt : Oracle_Statement; Column : Column_Index) return Real_Type is
+     (Stmt : Oracle_Statement; Column : Column_Index) return Float_Type is
       K : constant C.int := Kind (Stmt, Column);
       Value : aliased C.double;
    begin
@@ -523,7 +523,7 @@ package body NATDB.Backend.Oracle is
       if Native_Read_Real (Stmt.Handle, Column_Number (Stmt, Column), Value'Access) /= 0 then
          raise Statement_Error with "Real outside NATDB range";
       end if;
-      return Real_Type (Value);
+      return Float_Type (Value);
    exception
       when Constraint_Error =>
          raise Statement_Error with "Real outside NATDB range";
@@ -580,7 +580,7 @@ package body NATDB.Backend.Oracle is
    end Get;
 
    overriding function Get
-     (Stmt : Oracle_Statement; Column : Column_Index) return Boolean is
+     (Stmt : Oracle_Statement; Column : Column_Index) return Boolean_Type is
       V : constant Integer_Type := Stmt.Get (Column);
    begin
       case V is
@@ -591,7 +591,7 @@ package body NATDB.Backend.Oracle is
    end Get;
 
    overriding function Get
-     (Stmt : Oracle_Statement; Column : Column_Index) return Timestamp_Type is
+     (Stmt : Oracle_Statement; Column : Column_Index) return Time_Type is
       K : constant C.int := Kind (Stmt, Column);
    begin
       if K /= Timestamp_Code and then K /= Text_Code then

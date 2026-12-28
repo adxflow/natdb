@@ -13,12 +13,12 @@
 --  NATDB type       Oracle type           OCI external type
 --  ---------------- --------------------- --------------------
 --  Integer_Type     NUMBER(19,0)          SQLT_INT (int64_t)
---  Real_Type        BINARY_DOUBLE         SQLT_BDOUBLE (double)
+--  Float_Type       BINARY_DOUBLE         SQLT_BDOUBLE (double)
 --  Decimal_Type     NUMBER(18,8)          SQLT_CHR (decimal text)
 --  Text_Type        VARCHAR2 / CLOB       SQLT_CHR / SQLT_CLOB
---  Timestamp_Type   TIMESTAMP(9)          SQLT_TIMESTAMP
+--  Time_Type        TIMESTAMP(9)          SQLT_TIMESTAMP
 --  Binary_Type      BLOB                  SQLT_BLOB
---  Boolean          NUMBER(1,0)           SQLT_INT (0 or 1)
+--  Boolean_Type     NUMBER(1,0)           SQLT_INT (0 or 1)
 --  NULL             NULL                  SQLT_CHR, indicator -1
 --
 --  OCI client character set: AL32UTF8. Use an AL32UTF8 database.
@@ -86,15 +86,15 @@ private
    overriding procedure Set
      (Stmt : in out Oracle_Statement; Index : Parameter_Index; Value : Integer_Type);
    overriding procedure Set
-     (Stmt : in out Oracle_Statement; Index : Parameter_Index; Value : Real_Type);
+     (Stmt : in out Oracle_Statement; Index : Parameter_Index; Value : Float_Type);
    overriding procedure Set
      (Stmt : in out Oracle_Statement; Index : Parameter_Index; Value : Decimal_Type);
    overriding procedure Set
-     (Stmt : in out Oracle_Statement; Index : Parameter_Index; Value : Boolean);
+     (Stmt : in out Oracle_Statement; Index : Parameter_Index; Value : Boolean_Type);
    overriding procedure Set
      (Stmt : in out Oracle_Statement; Index : Parameter_Index; Value : Text_Type);
    overriding procedure Set
-     (Stmt : in out Oracle_Statement; Index : Parameter_Index; Value : Timestamp_Type);
+     (Stmt : in out Oracle_Statement; Index : Parameter_Index; Value : Time_Type);
    overriding procedure Set
      (Stmt : in out Oracle_Statement; Index : Parameter_Index; Value : Binary_Type);
    overriding procedure Set_Null
@@ -103,15 +103,15 @@ private
    overriding function Get
      (Stmt : Oracle_Statement; Column : Column_Index) return Integer_Type;
    overriding function Get
-     (Stmt : Oracle_Statement; Column : Column_Index) return Real_Type;
+     (Stmt : Oracle_Statement; Column : Column_Index) return Float_Type;
    overriding function Get
      (Stmt : Oracle_Statement; Column : Column_Index) return Decimal_Type;
    overriding function Get
-     (Stmt : Oracle_Statement; Column : Column_Index) return Boolean;
+     (Stmt : Oracle_Statement; Column : Column_Index) return Boolean_Type;
    overriding function Get
      (Stmt : Oracle_Statement; Column : Column_Index) return Text_Type;
    overriding function Get
-     (Stmt : Oracle_Statement; Column : Column_Index) return Timestamp_Type;
+     (Stmt : Oracle_Statement; Column : Column_Index) return Time_Type;
    overriding function Get
      (Stmt : Oracle_Statement; Column : Column_Index) return Binary_Type;
    overriding function Is_Null

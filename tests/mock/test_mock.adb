@@ -20,7 +20,7 @@ procedure Test_Mock is
      & "empty_text VARCHAR(100), empty_blob BLOB)";
    Insert_SQL : constant String := "INSERT INTO items VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
    Query_SQL  : constant String := "SELECT * FROM items WHERE i >= ? ORDER BY i";
-   Stamp : constant Timestamp_Type :=
+   Stamp : constant Time_Type :=
      Ada.Calendar.Formatting.Time_Of (2026, 12, 28, 12, 34, 56, 0.123456789, Time_Zone => 0);
    Amount : constant Decimal_Type := 1234567890.12345678;
    Text : constant Text_Type := "O'Connor Gr" & Character'Val (195) & Character'Val (188)
@@ -28,8 +28,8 @@ procedure Test_Mock is
    Blob : constant Binary_Type (10 .. 12) := (0, 42, 255);
    Empty_Blob : constant Binary_Type (1 .. 0) := (others => 0);
    Parameters : constant Value_List :=
-     (To_Value (Integer_Type'First), To_Value (Real_Type'(1.25)),
-      To_Value (Amount), To_Value (True), To_Value (Text), To_Value (Stamp),
+     (To_Value (Integer_Type'First), To_Value (Float_Type'(1.25)),
+      To_Value (Amount), To_Value (Boolean_Type'(True)), To_Value (Text), To_Value (Stamp),
       To_Value (Blob), Null_Value, To_Value (""), To_Value (Empty_Blob));
    Names : constant Name_List :=
      (To_Unbounded_String ("i"), To_Unbounded_String ("r"),
@@ -65,9 +65,9 @@ procedure Test_Mock is
          Mutable_Blob : Binary_Type (Blob'Range) := Blob;
       begin
          S.Set (1, Integer_Type'First);
-         S.Set (2, Real_Type'(1.25));
+         S.Set (2, Float_Type'(1.25));
          S.Set (3, Amount);
-         S.Set (4, True);
+         S.Set (4, Boolean_Type'(True));
          S.Set (5, Mutable_Text);
          S.Set (6, Stamp);
          S.Set (7, Mutable_Blob);
@@ -124,11 +124,11 @@ procedure Test_Mock is
          end;
          Check (S.Next, "first row");
          Check (Integer_Type'(S.Get (1)) = Integer_Type'First, "integer");
-         Check (Real_Type'(S.Get (2)) = 1.25, "real");
+         Check (Float_Type'(S.Get (2)) = 1.25, "real");
          Check (Decimal_Type'(S.Get (3)) = Amount, "decimal");
-         Check (Boolean'(S.Get (4)), "Boolean");
+         Check (Boolean_Type'(S.Get (4)), "Boolean_Type true");
          Check (Text_Type'(S.Get (5)) = Text, "UTF-8/NUL and bound ownership");
-         Check (Timestamp_Type'(S.Get (6)) = Stamp, "time");
+         Check (Time_Type'(S.Get (6)) = Stamp, "time");
          Check (Binary_Type'(S.Get (7)) = Blob, "binary and bound ownership");
          Check (S.Is_Null (8), "NULL");
          Check (not S.Is_Null (9) and then Text_Type'(S.Get (9)) = "", "empty text");
@@ -159,6 +159,29 @@ procedure Test_Mock is
          Check (S.Next, "reset/replay");
          S.Close;
          S.Close;
+      end;
+
+      declare
+         S : Statement_Type'Class := Connection.Prepare ("SELECT ?");
+      begin
+         S.Set (1, Boolean_Type'(False));
+         S.Execute;
+         Check (S.Next and then not Boolean_Type'(S.Get (1)), "Boolean_Type false");
+         Check (S.Next and then S.Is_Null (1), "Boolean_Type NULL");
+         begin
+            Check (not Boolean_Type'(S.Get (1)), "NULL Boolean_Type accepted");
+            raise Program_Error with "NULL Boolean_Type accepted";
+         exception
+            when Statement_Error => null;
+         end;
+         Check (S.Next, "invalid Boolean_Type row");
+         begin
+            Check (not Boolean_Type'(S.Get (1)), "Invalid Boolean_Type accepted");
+            raise Program_Error with "Invalid Boolean_Type accepted";
+         exception
+            when Statement_Error => null;
+         end;
+         Check (not S.Next, "Boolean_Type result end");
       end;
 
       Connection.Execute ("DROP TABLE items");
@@ -309,6 +332,11 @@ begin
               Columns => Names);
    DB.Add_Row (Parameters);
    DB.Add_Row (Second_Row);
+   DB.Expect ("SELECT ?", Parameters => (1 => To_Value (Boolean_Type'(False))),
+              Columns => (1 => To_Unbounded_String ("b")));
+   DB.Add_Row ((1 => To_Value (Boolean_Type'(False))));
+   DB.Add_Row ((1 => Null_Value));
+   DB.Add_Row ((1 => To_Value (Integer_Type'(2))));
    DB.Expect ("DROP TABLE items");
    Exercise (DB);
    DB.Verify;

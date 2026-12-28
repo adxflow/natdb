@@ -411,7 +411,7 @@ package body NATDB.Backend.MySQL is
    end Set;
 
    overriding procedure Set
-     (Stmt : in out MySQL_Statement; Index : Parameter_Index; Value : Real_Type) is
+     (Stmt : in out MySQL_Statement; Index : Parameter_Index; Value : Float_Type) is
       P : constant C.unsigned_long := Parameter (Stmt, Index);
    begin
       Check (Stmt, Native_Bind_Real (Stmt.Handle, P, C.double (Value)), "bind real");
@@ -436,13 +436,13 @@ package body NATDB.Backend.MySQL is
    end Set;
 
    overriding procedure Set
-     (Stmt : in out MySQL_Statement; Index : Parameter_Index; Value : Boolean) is
+     (Stmt : in out MySQL_Statement; Index : Parameter_Index; Value : Boolean_Type) is
    begin
-      Stmt.Set (Index, Integer_Type'(Boolean'Pos (Value)));
+      Stmt.Set (Index, Integer_Type'(Boolean_Type'Pos (Value)));
    end Set;
 
    overriding procedure Set
-     (Stmt : in out MySQL_Statement; Index : Parameter_Index; Value : Timestamp_Type) is
+     (Stmt : in out MySQL_Statement; Index : Parameter_Index; Value : Time_Type) is
       Y : Ada.Calendar.Year_Number;
       M : Ada.Calendar.Month_Number;
       D : Ada.Calendar.Day_Number;
@@ -501,13 +501,13 @@ package body NATDB.Backend.MySQL is
    end Get;
 
    overriding function Get
-     (Stmt : MySQL_Statement; Column : Column_Index) return Real_Type is
+     (Stmt : MySQL_Statement; Column : Column_Index) return Float_Type is
       K : constant C.int := Kind (Stmt, Column);
    begin
       if K /= Integer_Code and then K /= Real_Code then
          raise Statement_Error with "NULL or incompatible real";
       end if;
-      return Real_Type (Native_Read_Real (Stmt.Handle, Column_Number (Stmt, Column)));
+      return Float_Type (Native_Read_Real (Stmt.Handle, Column_Number (Stmt, Column)));
    exception
       when Constraint_Error =>
          raise Statement_Error with "Real outside NATDB range";
@@ -564,7 +564,7 @@ package body NATDB.Backend.MySQL is
    end Get;
 
    overriding function Get
-     (Stmt : MySQL_Statement; Column : Column_Index) return Boolean is
+     (Stmt : MySQL_Statement; Column : Column_Index) return Boolean_Type is
       V : constant Integer_Type := Stmt.Get (Column);
    begin
       case V is
@@ -575,7 +575,7 @@ package body NATDB.Backend.MySQL is
    end Get;
 
    overriding function Get
-     (Stmt : MySQL_Statement; Column : Column_Index) return Timestamp_Type is
+     (Stmt : MySQL_Statement; Column : Column_Index) return Time_Type is
       K : constant C.int := Kind (Stmt, Column);
    begin
       if K /= Timestamp_Code and then K /= Text_Code then

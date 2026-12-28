@@ -117,19 +117,19 @@ package body NATDB.Backend.Mock is
    function To_Value (Item : Integer_Type) return Value_Type is
      ((Kind => Integer_Kind, Integer_Value => Item, others => <>));
 
-   function To_Value (Item : Real_Type) return Value_Type is
+   function To_Value (Item : Float_Type) return Value_Type is
      ((Kind => Real_Kind, Real_Value => Item, others => <>));
 
    function To_Value (Item : Decimal_Type) return Value_Type is
      ((Kind => Decimal_Kind, Decimal_Value => Item, others => <>));
 
-   function To_Value (Item : Boolean) return Value_Type is
+   function To_Value (Item : Boolean_Type) return Value_Type is
      ((Kind => Boolean_Kind, Boolean_Value => Item, others => <>));
 
    function To_Value (Item : Text_Type) return Value_Type is
      ((Kind => Text_Kind, Bytes => To_Unbounded_String (Item), others => <>));
 
-   function To_Value (Item : Timestamp_Type) return Value_Type is
+   function To_Value (Item : Time_Type) return Value_Type is
      ((Kind => Timestamp_Kind, Time_Value => Item, others => <>));
 
    function To_Value (Item : Binary_Type) return Value_Type is
@@ -468,7 +468,7 @@ package body NATDB.Backend.Mock is
    end Set;
 
    overriding procedure Set
-     (Stmt : in out Mock_Statement; Index : Parameter_Index; Value : Real_Type) is
+     (Stmt : in out Mock_Statement; Index : Parameter_Index; Value : Float_Type) is
    begin
       Bind_Value (Stmt, Index, To_Value (Value));
    end Set;
@@ -480,7 +480,7 @@ package body NATDB.Backend.Mock is
    end Set;
 
    overriding procedure Set
-     (Stmt : in out Mock_Statement; Index : Parameter_Index; Value : Boolean) is
+     (Stmt : in out Mock_Statement; Index : Parameter_Index; Value : Boolean_Type) is
    begin
       Bind_Value (Stmt, Index, To_Value (Value));
    end Set;
@@ -492,7 +492,7 @@ package body NATDB.Backend.Mock is
    end Set;
 
    overriding procedure Set
-     (Stmt : in out Mock_Statement; Index : Parameter_Index; Value : Timestamp_Type) is
+     (Stmt : in out Mock_Statement; Index : Parameter_Index; Value : Time_Type) is
    begin
       Bind_Value (Stmt, Index, To_Value (Value));
    end Set;
@@ -553,12 +553,12 @@ package body NATDB.Backend.Mock is
      (Read_Cell (Stmt, Column, Integer_Kind).Integer_Value);
 
    overriding function Get
-     (Stmt : Mock_Statement; Column : Column_Index) return Real_Type is
+     (Stmt : Mock_Statement; Column : Column_Index) return Float_Type is
       Item : constant Value_Type := Read_Cell (Stmt, Column);
    begin
       case Item.Kind is
          when Real_Kind => return Item.Real_Value;
-         when Integer_Kind => return Real_Type (Item.Integer_Value);
+         when Integer_Kind => return Float_Type (Item.Integer_Value);
          when others => raise Statement_Error with "NULL or incompatible mock real";
       end case;
    end Get;
@@ -578,7 +578,7 @@ package body NATDB.Backend.Mock is
    end Get;
 
    overriding function Get
-     (Stmt : Mock_Statement; Column : Column_Index) return Boolean is
+     (Stmt : Mock_Statement; Column : Column_Index) return Boolean_Type is
       Item : constant Value_Type := Read_Cell (Stmt, Column);
    begin
       case Item.Kind is
@@ -598,7 +598,7 @@ package body NATDB.Backend.Mock is
      (To_String (Read_Cell (Stmt, Column, Text_Kind).Bytes));
 
    overriding function Get
-     (Stmt : Mock_Statement; Column : Column_Index) return Timestamp_Type is
+     (Stmt : Mock_Statement; Column : Column_Index) return Time_Type is
      (Read_Cell (Stmt, Column, Timestamp_Kind).Time_Value);
 
    overriding function Get

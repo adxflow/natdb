@@ -18,17 +18,17 @@
 --  NATDB type           SQLite type
 --  -------------------  ----------------------
 --  Integer_Type         INTEGER
---  Real_Type            REAL
+--  Float_Type           REAL
 --  Decimal_Type         TEXT
 --  Text_Type            TEXT
---  Timestamp_Type       TEXT
+--  Time_Type            TEXT
 --  Binary_Type          BLOB
---  Boolean              INTEGER (0 or 1)
+--  Boolean_Type         INTEGER (0 or 1)
 --  NULL                 NULL (Set_Null / Is_Null)
 --
 --  Use TEXT affinity for Decimal_Type to preserve all 18 digits and
 --  8 fractional digits without binary floating-point conversion.
---  Timestamp_Type uses UTC date/time text with Ada.Calendar precision.
+--  Time_Type      uses UTC date/time text with Ada.Calendar precision.
 --  Text uses UTF-8 bytes with explicit lengths, including embedded NUL.
 --  Empty text and empty blobs are distinct from SQL NULL.
 --
@@ -37,12 +37,12 @@
 --  NATDB type           SQLite C function       C value / representation
 --  -------------------  ----------------------  ------------------------
 --  Integer_Type         sqlite3_bind_int64      sqlite3_int64
---  Real_Type            sqlite3_bind_double     double
+--  Float_Type           sqlite3_bind_double     double
 --  Decimal_Type         sqlite3_bind_text       Decimal text
 --  Text_Type            sqlite3_bind_text       UTF-8 bytes
---  Timestamp_Type       sqlite3_bind_text       UTC date/time text
+--  Time_Type            sqlite3_bind_text       UTC date/time text
 --  Binary_Type          sqlite3_bind_blob       Binary bytes
---  Boolean              sqlite3_bind_int64      sqlite3_int64 (0 or 1)
+--  Boolean_Type         sqlite3_bind_int64      sqlite3_int64 (0 or 1)
 --  NULL                 sqlite3_bind_null       No value
 --
 --  Text and binary values use explicit int byte lengths and
@@ -104,15 +104,15 @@ private
    overriding procedure Set
      (Stmt : in out SQLite_Statement; Index : Parameter_Index; Value : Integer_Type);
    overriding procedure Set
-     (Stmt : in out SQLite_Statement; Index : Parameter_Index; Value : Real_Type);
+     (Stmt : in out SQLite_Statement; Index : Parameter_Index; Value : Float_Type);
    overriding procedure Set
      (Stmt : in out SQLite_Statement; Index : Parameter_Index; Value : Decimal_Type);
    overriding procedure Set
-     (Stmt : in out SQLite_Statement; Index : Parameter_Index; Value : Boolean);
+     (Stmt : in out SQLite_Statement; Index : Parameter_Index; Value : Boolean_Type);
    overriding procedure Set
      (Stmt : in out SQLite_Statement; Index : Parameter_Index; Value : Text_Type);
    overriding procedure Set
-     (Stmt : in out SQLite_Statement; Index : Parameter_Index; Value : Timestamp_Type);
+     (Stmt : in out SQLite_Statement; Index : Parameter_Index; Value : Time_Type);
    overriding procedure Set
      (Stmt : in out SQLite_Statement; Index : Parameter_Index; Value : Binary_Type);
    overriding procedure Set_Null
@@ -121,15 +121,15 @@ private
    overriding function Get
      (Stmt : SQLite_Statement; Column : Column_Index) return Integer_Type;
    overriding function Get
-     (Stmt : SQLite_Statement; Column : Column_Index) return Real_Type;
+     (Stmt : SQLite_Statement; Column : Column_Index) return Float_Type;
    overriding function Get
      (Stmt : SQLite_Statement; Column : Column_Index) return Decimal_Type;
    overriding function Get
-     (Stmt : SQLite_Statement; Column : Column_Index) return Boolean;
+     (Stmt : SQLite_Statement; Column : Column_Index) return Boolean_Type;
    overriding function Get
      (Stmt : SQLite_Statement; Column : Column_Index) return Text_Type;
    overriding function Get
-     (Stmt : SQLite_Statement; Column : Column_Index) return Timestamp_Type;
+     (Stmt : SQLite_Statement; Column : Column_Index) return Time_Type;
    overriding function Get
      (Stmt : SQLite_Statement; Column : Column_Index) return Binary_Type;
    overriding function Is_Null

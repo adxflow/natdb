@@ -8,7 +8,7 @@ procedure Test_MySQL is
    use type Ada.Calendar.Time;
    DB : MySQL.MySQL_Type;
    Expected_Error : exception;
-   Stamp : constant Timestamp_Type :=
+   Stamp : constant Time_Type :=
      Ada.Calendar.Formatting.Time_Of
        (2026, 12, 28, 12, 34, 56, 0.123456, Time_Zone => 0);
    NUL_Text : constant Text_Type := "a" & ASCII.NUL & "b";
@@ -75,7 +75,7 @@ begin
       Check (A.Next, "First row");
       Check (Integer_Type'(A.Get (1)) = 1, "Integer row");
       Check (Text_Type'(A.Get (2)) = NUL_Text, "Embedded NUL lost");
-      Check (Timestamp_Type'(A.Get (3)) = Stamp, "Native DATETIME(6)");
+      Check (Time_Type'(A.Get (3)) = Stamp, "Native DATETIME(6)");
 
       -- A's buffered result and B's prepared handle must be independent.
       B.Set (1, Integer_Type'(2));
@@ -145,7 +145,7 @@ begin
          when Statement_Error => null;
       end;
       begin
-         Check (not Boolean'(S.Get (3)), "Invalid Boolean accepted");
+         Check (not Boolean_Type'(S.Get (3)), "Invalid Boolean accepted");
          raise Program_Error with "Invalid Boolean accepted";
       exception
          when Statement_Error => null;

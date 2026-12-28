@@ -1,13 +1,17 @@
 # NATDB — contributor guide
 
 Repository: adxflow/natdb. Project: Native Ada Database Toolkit.
-Initial development milestone: 0.1.0, verified SQLite reference, Mock and MySQL backend against MariaDB; Oracle MySQL server verification pending; Oracle Database OCI backend in development, native verification pending.
+Initial development milestone: 0.1.0, verified SQLite reference, Mock and MySQL backend against MariaDB; Oracle MySQL server verification pending; Oracle Database OCI backend in development, user-reported SDK build successful before the data type rename, server-backed verification pending.
 
 ## Architecture rules
 
 - Preserve the small database-independent native Ada interface agreed in
   natdb-backend.ads. Use Ada 2012, limited interfaces and overloaded Set/Get.
 - Keep Connection and Statement separate, and use 1-based indices.
+- Use Integer_Type, Float_Type, Text_Type, Time_Type, Binary_Type,
+  Boolean_Type and Decimal_Type for bound data and result values.
+  Boolean_Type is a subtype of Ada Boolean; status flags and predicates
+  remain ordinary Boolean.
 - Use the existing native Ada decimal fixed point and Ada.Calendar.Time.
   Do not introduce Big_Integer decimal wrappers, custom date/time records,
   type enumerations, variant records or public Generics without agreement.
@@ -116,3 +120,8 @@ syntax checks passed. OCI SDK and GNAT/GPRbuild are not installed in the
 editing environment; compilation/linkage against the real OCI SDK and
 all server-backed Ada tests in both assertion modes remain pending.
 Do not confuse Oracle Database OCI with the separate Oracle MySQL client.
+
+The `Float_Type`, `Time_Type` and `Boolean_Type` naming migration has been
+checked statically across all four backends. The shared type test and Mock test
+cover Boolean true, false, SQL NULL and invalid integer Boolean values. Re-run
+the backend test suites after this migration; no new native test run is claimed.

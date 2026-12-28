@@ -15,14 +15,14 @@ procedure Test_Ada_Types is
    Count : Integer_Type := 0;
 
    -- Test absolute UTC times, including fractional seconds and leap dates.
-   Epoch : constant Timestamp_Type :=
+   Epoch : constant Time_Type :=
      Ada.Calendar.Formatting.Time_Of (1970, 1, 2, 0, 0, 0, Time_Zone => 0);
-   Leap_Day : constant Timestamp_Type :=
+   Leap_Day : constant Time_Type :=
      Ada.Calendar.Formatting.Time_Of (2000, 2, 29, 23, 59, 59, Time_Zone => 0);
-   Fractional : constant Timestamp_Type :=
+   Fractional : constant Time_Type :=
      Ada.Calendar.Formatting.Time_Of
        (2026, 12, 28, 12, 34, 56, 0.123456, Time_Zone => 0);
-   Future : constant Timestamp_Type :=
+   Future : constant Time_Type :=
      Ada.Calendar.Formatting.Time_Of (2040, 1, 1, 0, 0, 0, Time_Zone => 0);
 
    Empty_Blob : constant Binary_Type (1 .. 0) := (others => 0);
@@ -40,7 +40,7 @@ procedure Test_Ada_Types is
       end if;
    end Check;
 
-   function Equal_Real (Actual, Expected : Real_Type) return Boolean is
+   function Equal_Float (Actual, Expected : Float_Type) return Boolean is
    begin
       -- A native double can have fewer significant bits than Ada's
       -- Long_Long_Float. Require exact zero and a tight relative tolerance.
@@ -48,7 +48,7 @@ procedure Test_Ada_Types is
          return Actual = 0.0;
       end if;
       return abs (Actual - Expected) <= abs Expected * 1.0E-14;
-   end Equal_Real;
+   end Equal_Float;
 
    procedure Exercise (Connection : in out Connection_Type'Class) is
    begin
@@ -66,12 +66,12 @@ procedure Test_Ada_Types is
          procedure Round_Trip
            (Label : String;
             I : Integer_Type;
-            R : Real_Type;
+            R : Float_Type;
             T : Text_Type;
-            TS : Timestamp_Type;
+            TS : Time_Type;
             Bin : Binary_Type;
             D : Decimal_Type;
-            B : Boolean) is
+            B : Boolean_Type) is
             Blob_Copy : Binary_Type (Bin'Range) := Bin;
          begin
             Count := Count + 1;
@@ -101,12 +101,23 @@ procedure Test_Ada_Types is
             end loop;
 
             Check (Integer_Type'(Query.Get (1)) = I, Label & ": Integer_Type");
-            Check (Equal_Real (Real_Type'(Query.Get (2)), R), Label & ": Real_Type");
+            Check (Equal_Float (Float_Type'(Query.Get (2)), R), Label & ": Float_Type");
             Check (Text_Type'(Query.Get (3)) = T, Label & ": Text_Type");
-            Check (Timestamp_Type'(Query.Get (4)) = TS, Label & ": Timestamp_Type");
+            Check (Time_Type'(Query.Get (4)) = TS, Label & ": Time_Type");
             Check (Binary_Type'(Query.Get (5)) = Bin, Label & ": Binary_Type");
             Check (Decimal_Type'(Query.Get (6)) = D, Label & ": Decimal_Type");
-            Check (Boolean'(Query.Get (7)) = B, Label & ": Boolean");
+            Check (Boolean_Type'(Query.Get (7)) = B, Label & ": Boolean_Type");
+
+            -- Boolean_Type is the native Boolean subtype, not truthiness:
+            -- integers other than 0 and 1 must not convert to Boolean.
+            if I not in 0 .. 1 then
+               begin
+                  Check (not Boolean_Type'(Query.Get (1)), "Invalid Boolean_Type accepted");
+                  raise Program_Error with "Invalid Boolean_Type accepted";
+               exception
+                  when Statement_Error => null;
+               end;
+            end if;
 
             Check (not Query.Next, Label & ": extra row");
             Query.Reset;
@@ -119,17 +130,17 @@ procedure Test_Ada_Types is
                when 1 =>
                   Check (Integer_Type'(Query.Get (Column)) = 0, "NULL integer accepted");
                when 2 =>
-                  Check (Real_Type'(Query.Get (Column)) = 0.0, "NULL real accepted");
+                  Check (Float_Type'(Query.Get (Column)) = 0.0, "NULL real accepted");
                when 3 =>
                   Check (Text_Type'(Query.Get (Column)) = "", "NULL text accepted");
                when 4 =>
-                  Check (Timestamp_Type'(Query.Get (Column)) = Epoch, "NULL time accepted");
+                  Check (Time_Type'(Query.Get (Column)) = Epoch, "NULL time accepted");
                when 5 =>
                   Check (Binary_Type'(Query.Get (Column)) = Empty_Blob, "NULL binary accepted");
                when 6 =>
                   Check (Decimal_Type'(Query.Get (Column)) = 0.0, "NULL decimal accepted");
                when 7 =>
-                  Check (not Boolean'(Query.Get (Column)), "NULL Boolean accepted");
+                  Check (not Boolean_Type'(Query.Get (Column)), "NULL Boolean accepted");
                when others =>
                   raise Program_Error with "Invalid test column";
             end case;

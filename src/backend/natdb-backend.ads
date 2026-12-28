@@ -7,11 +7,12 @@ package NATDB.Backend is
    Connection_Error : exception;
    Statement_Error  : exception;
 
-   subtype Integer_Type   is Long_Long_Integer;
-   subtype Real_Type      is Long_Long_Float;
-   subtype Text_Type      is String;
-   subtype Timestamp_Type is Ada.Calendar.Time;
-   subtype Binary_Type    is Ada.Streams.Stream_Element_Array;
+   subtype Integer_Type is Long_Long_Integer;
+   subtype Float_Type   is Long_Long_Float;
+   subtype Text_Type    is String;
+   subtype Time_Type    is Ada.Calendar.Time;
+   subtype Binary_Type  is Ada.Streams.Stream_Element_Array;
+   subtype Boolean_Type is Boolean;
 
    type Decimal_Type is delta 0.000_000_01 digits 18;
 
@@ -78,7 +79,7 @@ package NATDB.Backend is
 
    procedure Set
      (Stmt : in out Statement_Type; Index : Parameter_Index;
-      Value : Real_Type) is abstract;
+      Value : Float_Type) is abstract;
 
    procedure Set
      (Stmt : in out Statement_Type; Index : Parameter_Index;
@@ -86,7 +87,7 @@ package NATDB.Backend is
 
    procedure Set
      (Stmt : in out Statement_Type; Index : Parameter_Index;
-      Value : Boolean) is abstract;
+      Value : Boolean_Type) is abstract;
 
    procedure Set
      (Stmt : in out Statement_Type; Index : Parameter_Index;
@@ -94,7 +95,7 @@ package NATDB.Backend is
 
    procedure Set
      (Stmt : in out Statement_Type; Index : Parameter_Index;
-      Value : Timestamp_Type) is abstract;
+      Value : Time_Type) is abstract;
 
    procedure Set
      (Stmt : in out Statement_Type; Index : Parameter_Index;
@@ -111,7 +112,7 @@ package NATDB.Backend is
 
    function Get
      (Stmt : Statement_Type; Column : Column_Index)
-      return Real_Type is abstract;
+      return Float_Type is abstract;
 
    function Get
      (Stmt : Statement_Type; Column : Column_Index)
@@ -119,7 +120,7 @@ package NATDB.Backend is
 
    function Get
      (Stmt : Statement_Type; Column : Column_Index)
-      return Boolean is abstract;
+      return Boolean_Type is abstract;
 
    function Get
      (Stmt : Statement_Type; Column : Column_Index)
@@ -127,7 +128,7 @@ package NATDB.Backend is
 
    function Get
      (Stmt : Statement_Type; Column : Column_Index)
-      return Timestamp_Type is abstract;
+      return Time_Type is abstract;
 
    function Get
      (Stmt : Statement_Type; Column : Column_Index)

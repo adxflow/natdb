@@ -8,7 +8,7 @@ procedure Test_Oracle is
    use type Ada.Calendar.Time;
    DB : Oracle.Oracle_Type;
    Expected_Error : exception;
-   Stamp : constant Timestamp_Type :=
+   Stamp : constant Time_Type :=
      Ada.Calendar.Formatting.Time_Of
        (2026, 12, 28, 12, 34, 56, 0.123456789, Time_Zone => 0);
    NUL_Text : constant Text_Type := "a" & ASCII.NUL & "b";
@@ -99,7 +99,7 @@ begin
       Check (A.Next, "First row");
       Check (Integer_Type'(A.Get (1)) = 1, "Integer row");
       Check (Text_Type'(A.Get (2)) = NUL_Text, "Embedded NUL lost");
-      Check (Timestamp_Type'(A.Get (3)) = Stamp, "Native TIMESTAMP(9)");
+      Check (Time_Type'(A.Get (3)) = Stamp, "Native TIMESTAMP(9)");
       Check (Text_Type'(A.Get (4)) = "  padded  ", "VARCHAR2 preserved spaces");
       B.Set (1, Integer_Type'(2));
       B.Execute;
@@ -187,7 +187,7 @@ begin
          when Statement_Error => null;
       end;
       begin
-         Check (not Boolean'(S.Get (3)), "Invalid Boolean accepted");
+         Check (not Boolean_Type'(S.Get (3)), "Invalid Boolean accepted");
          raise Program_Error with "Invalid Boolean accepted";
       exception
          when Statement_Error => null;
