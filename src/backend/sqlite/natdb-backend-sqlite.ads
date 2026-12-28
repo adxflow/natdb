@@ -9,9 +9,9 @@
 --  Binding:             Direct C imports in natdb-backend-sqlite.adb
 --
 --  SQLite 3.37.0 is the minimum required version for sqlite3_changes64.
---  The original Linux SQLite tests passed; the exact installed SQLite
---  library version was not reported. The newer Open extension is pending
---  a fresh Ada test run.
+--  Linux SQLite tests passed at a29135c and 5862064 (both assertion modes),
+--  including the newer Open extension. The exact installed SQLite library
+--  version was not reported.
 ------------------------------------------------------------------------------
 
 with Ada.Finalization;

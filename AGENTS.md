@@ -81,8 +81,12 @@ The common connection lifecycle now includes the abstract parameterless
 `Open`, `Is_Open` and `Close`. Driver-specific explicit Open overloads
 remain available. The shared `test_database` exercises Open/Close through
 `Connection_Type'Class`, a duplicate open, idempotent close and reopening.
-Compilation and execution of this lifecycle extension are pending because
-GNAT/GPRbuild are unavailable in the editing environment.
+User-provided Linux GNAT/GPRbuild output on 2026-12-28 confirms that
+`5862064` compiled, bound and linked all nine SQLite programs and passed all
+six automated tests and three examples in both assertion modes. This includes
+the class-wide Open/Close lifecycle extension, 22 string/parameter cases and
+nine typed round-trip rows. No compiler warnings, errors or test failures
+appear in the supplied output.
 
 The pure Ada Mock backend implements all 31 abstract NATDB operations.
 User-provided Linux GNAT/GPRbuild output on 2026-12-28 confirms that
@@ -92,5 +96,5 @@ The explicit unbound-value initialization fixes the earlier reset regression;
 partially rebound multi-parameter statements are also covered. No compiler
 warnings, errors or test failures appear in the successful supplied output.
 This verifies the Mock backend, not SQL execution or transaction semantics
-on a real database. The MySQL server-backed verification and the fresh
-SQLite run after the common Open extension remain pending.
+on a real database. MySQL Ada compilation and server-backed verification
+remain pending.
