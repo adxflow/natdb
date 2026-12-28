@@ -273,7 +273,7 @@ package body NATDB.Backend.SQLite is
             raise Statement_Error with "Empty prepared statement";
          end if;
          if Tail /= CS.Null_Ptr then
-            for Ch of CS.Value (Tail) loop
+            for Ch of String'(CS.Value (Tail)) loop
                if Ch not in ' ' | ASCII.HT | ASCII.LF | ASCII.CR | ASCII.FF then
                   raise Statement_Error with "Prepare accepts one SQL statement";
                end if;
