@@ -12,7 +12,9 @@ Initial development version **0.1.0**. SQLite is the verified reference backend.
 MySQL is implemented as a second backend using the native C prepared-statement
 API (Oracle MySQL client or MariaDB Connector/C); the full suite passed against
 MariaDB. Oracle MySQL server verification remains pending. Mock is a verified pure Ada scripted test double, not a SQL database.
-PostgreSQL, Firebird, DuckDB, Oracle and ODBC remain possible future backends.
+Oracle Database has a new native OCI backend (development; SDK build and
+server-backed verification pending). PostgreSQL, Firebird, DuckDB and ODBC
+remain possible future backends.
 
 ## Build and test
 
@@ -33,7 +35,7 @@ The test script runs with assertions both enabled and disabled, like NAT.
 
 The backend is selected **at compile time** by `NATDB_BACKEND` in
 `natdb.gpr`. SQLite is the default; `mysql` selects the native MySQL driver,
-and `mock` selects the Ada-only test double.
+`oracle` selects the native Oracle OCI driver, and `mock` selects the Ada-only test double.
 Each driver provides its own `NATDB.Backend.Selected` library-unit package
 renaming and the common concrete type `Database_Type`. Only the selected
 driver's source directory and linker settings are included. There is no
@@ -90,12 +92,69 @@ export NATDB_MYSQL_PASSWORD
 ```
 
 Applications can also call `NATDB.Backend.MySQL.Open` with explicit host,
-user, password, database and port. The common examples and all three shared
-conformance tests remain unchanged. The native tests additionally exercise
+user, password, database and port. The common examples and three shared conformance tests use the same test
+logic (native schema fixtures where necessary). The native tests additionally exercise
 matched updates, transactions, native DATETIME(6), long and NUL-containing
 text, multiple live statements, reset and automatic finalization. The initial
 adapter has no custom TLS/authentication configuration; use a local test server
 for verification and configure/review transport security before remote use.
+
+### Oracle Database (OCI, development)
+
+Install GNAT/GPRbuild, GCC and the matching Linux x86-64 **Basic + SDK**
+packages of [Oracle Instant Client](https://www.oracle.com/database/technologies/instant-client/downloads.html).
+The OCI API target is 19c or newer. Extract the packages into the same
+directory; install any runtime dependencies required by your client version
+(e.g. libaio). On Linux Mint, Oracle Database Free in a Docker/Podman
+container is a convenient test server; follow the
+[official container instructions](https://container-registry.oracle.com/ords/ocr/ba/database/free).
+
+```sh
+export NATDB_ORACLE_HOME=/opt/oracle/instantclient_23_26  # adjust
+export LD_LIBRARY_PATH="$NATDB_ORACLE_HOME${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+./build-oracle.sh
+```
+
+The build links `libclntsh.so` against `sdk/include/oci.h`. Other
+installations may supply `NATDB_ORACLE_CFLAGS` and `NATDB_ORACLE_LIBS`
+explicitly. Oracle executables are in `bin/oracle/`. Neither the OCI SDK
+nor Oracle binaries are bundled.
+
+Use a dedicated empty disposable schema in an AL32UTF8 database. Oracle
+Database Free normally uses the service `FREEPDB1`, port 1521. In that PDB,
+as an administrator, create a test user (choose a local test password):
+
+```sql
+CREATE USER natdb IDENTIFIED BY "ReplaceWithTestPassword"
+    DEFAULT TABLESPACE USERS QUOTA 100M ON USERS;
+GRANT CREATE SESSION, CREATE TABLE TO natdb;
+```
+
+Then run:
+
+```sh
+export NATDB_ORACLE_HOST=127.0.0.1 NATDB_ORACLE_PORT=1521
+export NATDB_ORACLE_SERVICE=FREEPDB1 NATDB_ORACLE_USER=natdb
+read -r -s -p 'Oracle test password: ' NATDB_ORACLE_PASSWORD; echo
+export NATDB_ORACLE_PASSWORD
+./tests/run-oracle.sh
+```
+
+The password is supplied explicitly, not hardcoded. The parameterless
+Open reads those environment variables; the concrete Open also accepts
+host, user, password, service and port (1521 by default). The same three
+examples and shared conformance tests are selected at compile time. The
+runner additionally exercises the OCI-specific lifecycle, native types,
+long/empty LOBs and positional-marker scanner in both assertion modes
+(the standalone C scanner runs once before the Ada builds).
+
+Use CLOB rather than VARCHAR2 when empty text must be distinct from NULL.
+Oracle's VARCHAR2 cannot store that distinction. Text comparisons in the
+Oracle string test use DBMS_LOB.COMPARE. See DESIGN.md and the backend
+specification for type mappings, supported statements and compatibility
+limits. The local C marker translator test passed; the OCI adapter and
+Ada compiler/server tests have not yet been executed against a real SDK
+or database. Treat this backend as experimental until those pass.
 
 ### Mock (Ada only)
 
@@ -180,15 +239,18 @@ src/core/            Shared internal helpers
 src/backend/         Database-independent interface (spec only)
 src/backend/sqlite/  Native SQLite driver and selected-package renaming
 src/backend/mysql/   Native MySQL driver, C ABI adapter and selected renaming
+src/backend/oracle/  Native Oracle OCI driver, adapter and selected renaming
 src/backend/mock/    Pure Ada scripted test double
 examples/            Hello, CRUD and transactions
 tests/               Shared database, string and Ada type tests; test scripts
 tests/sqlite/        SQLite-specific regression tests
 tests/mysql/         MySQL-specific regression tests and type schema
+tests/oracle/        Oracle-specific regression tests and schema fixtures
 tests/mock/          Ada-only type, expectation, fault and lifecycle tests
 natdb.gpr            GPR project
 build-sqlite.sh      SQLite build
 build-mysql.sh       MySQL build
+build-oracle.sh      Oracle build
 build-mock.sh        Mock build
 ```
 
@@ -209,8 +271,9 @@ warnings, errors or test failures appear in the supplied output. Other platforms
 The shared string and type tests exercise UTF-8 round trips, empty values
 versus NULL, bound buffer ownership, SQL-like input, exact decimal values,
 UTC timestamps, binary values and all typed Set/Get overloads.
-The shared type test uses driver-specific test-only DDL (`Test_Type_Schema`)
-while its test logic and prepared statements are database-independent.
+The shared type and string tests use driver-specific test-only schema
+fixtures (`Test_Type_Schema`, `Test_String_Schema`) to keep the test logic
+backend-independent. Oracle uses a CLOB comparison predicate.
 
 The MySQL native adapter compiles with `gcc -std=gnu11 -Wall -Wextra -Werror`
 against MariaDB Connector/C 3.4.10 headers and links against the matching

@@ -30,17 +30,18 @@ selection renames `NATDB.Backend.SQLite`. The renaming makes the driver's
 names without a wrapper, registry, runtime backend identifier or factory.
 
 Examples and shared conformance tests use `NATDB.Backend` and
-`NATDB.Backend.Selected` for database operations. The shared type test also
-uses a test-only `Test_Type_Schema` spec from the selected backend's test
-directory so native column mappings do not enter the common API. Drivers may offer additional connection
+`NATDB.Backend.Selected` for database operations. The shared type
+and string tests use test-only `Test_Type_Schema` and `Test_String_Schema`
+specs from the selected backend's test directory so native column mappings
+and CLOB comparison syntax do not enter the common API. Drivers may offer additional connection
 configuration; backend selection itself never depends on runtime configuration.
 SQLite uses its default in-memory connection. MySQL's parameterless Open reads
 `NATDB_MYSQL_HOST`, `NATDB_MYSQL_PORT`, `NATDB_MYSQL_USER`,
 `NATDB_MYSQL_PASSWORD` and `NATDB_MYSQL_DATABASE`. The test runner defaults
 to the disposable `natdb` test schema with a fixed local test password;
 explicit settings override its defaults. The library's own default schema
-remains `natdb_test`. Explicit Open overloads remain backend-specific. MySQL binaries use `bin/mysql/`; Mock binaries use
-`bin/mock/`; SQLite retains `bin/`.
+remains `natdb_test`. Explicit Open overloads remain backend-specific. MySQL binaries use `bin/mysql/`; Oracle uses `bin/oracle/`; Mock binaries
+use `bin/mock/`; SQLite retains `bin/`.
 
 The examples use a portable subset of SQL (basic CREATE/DROP TABLE,
 INSERT/UPDATE/DELETE/SELECT, INTEGER, VARCHAR, and explicitly bound
@@ -112,7 +113,7 @@ Connection finalization uses sqlite3_close_v2 for safe deferred native
 cleanup, but applications must still end their statement scopes before
 connection scope exit.
 
-SQLite accepts positional ? placeholders natively. Other drivers must adapt
+SQLite accepts positional ? placeholders natively. Other drivers adapt
 the agreed portable subset; SQL syntax and additional capabilities may still
 vary by database.
 
@@ -160,6 +161,83 @@ A raw Execute consumes and discards results; use Prepare/Set for untrusted
 values. Raw multi-statement execution is not enabled. The initial adapter
 uses client-default security configuration without explicit TLS options;
 remote deployments need a separate transport security review.
+
+## Oracle Database backend (development)
+
+The OCI driver targets Instant Client 19c or newer, using its installed
+header and library. Ada retains the existing class-wide statement return,
+state machine, overloaded Set/Get and automatic finalization.
+`natdb_oracle_native.c` owns OCI environment, service, statement and descriptor
+handles, buffers and temporary LOBs. There is no public OCI type or registry.
+The portable marker translator converts only unquoted `?` to unique
+`:natdb_p_N` names; it recognizes doubled quotes, line/block comments and
+Oracle alternative quoting with single-byte delimiters. It rejects native
+bind markers, unterminated quotes/comments and unquoted semicolons. Bind
+values are never substituted into SQL. Statements use OCIStmtPrepare2,
+OCIBindByPos, OCIStmtExecute, OCIDefineByPos2 and OCIStmtFetch2.
+
+| NATDB type | Recommended Oracle column | OCI parameter binding |
+| --- | --- | --- |
+| Integer_Type | NUMBER(19,0) | SQLT_INT, signed 64-bit |
+| Real_Type | BINARY_DOUBLE | SQLT_BDOUBLE |
+| Decimal_Type | NUMBER(18,8) | SQLT_CHR, exact decimal text |
+| Text_Type | VARCHAR2 / CLOB | SQLT_CHR or SQLT_CLOB |
+| Timestamp_Type | TIMESTAMP(9) | SQLT_TIMESTAMP, native descriptor |
+| Binary_Type | BLOB | SQLT_BLOB, temporary locator |
+| Boolean | NUMBER(1,0) | SQLT_INT, 0 or 1 |
+| NULL | NULL | NULL indicator -1 |
+
+The client environment uses AL32UTF8; the database should also use AL32UTF8.
+Nonempty text up to 4000 bytes binds as SQLT_CHR with explicit length.
+Empty or longer text binds as a temporary CLOB. **Use CLOB for any text
+column requiring an empty value distinct from SQL NULL.** Oracle VARCHAR2
+cannot represent empty text; assigning an empty CLOB to VARCHAR2 can still
+produce NULL by native SQL conversion. The driver binds a non-NULL empty LOB,
+does not substitute sentinel characters, and does not attempt to infer or
+rewrite the destination schema. CLOB comparisons need native SQL such as
+DBMS_LOB.COMPARE; the shared string test selects a matching test-only fixture.
+BLOBs (even zero-byte values) bind as temporary native LOBs. The driver
+copies inputs and reads complete current-row LOB contents into memory, not
+a streaming public interface. Lengths are restricted by memory, OCI, the
+column declaration and Ada array ranges.
+
+NUMBER results use exact OCINumber conversions; floating point columns use
+binary double. Integral NUMBER results with nonpositive/unspecified scale
+can be read as Integer_Type if in range. Decimal text conversion uses
+NLS_NUMERIC_CHARACTERS='.,' without intermediate binary float. Values
+outside NATDB's range or with excess nonzero decimal scale are rejected.
+TIMESTAMP(9) stores a UTC wall-clock value (not a time-zone-bearing value)
+and uses a native descriptor with nanosecond precision; the session uses
+UTC. Native DATE is read using a fixed session date format. TIMESTAMP WITH
+TIME ZONE, NCLOB-specific semantics, Oracle LONG, user-defined types,
+PL/SQL, OUT parameters, DML RETURNING and multiple result sets are outside
+the first implementation.
+
+Native statement metadata is populated on Execute for SELECT and remains
+available until Reset or Close. OCI fetches results one row at a time; each
+live statement has its own cursor. Reset releases and recreates the native
+statement, clearing all bindings and metadata. Explicit Close rejects live
+statements. Connection finalization rolls back and defers native shutdown
+until outstanding statements are released. SELECT, INSERT, UPDATE, DELETE,
+MERGE and CREATE/ALTER/DROP are the initial SQL subset. Oracle starts
+transactions on writes; standalone DML uses OCI_COMMIT_ON_SUCCESS, while
+Begin_Transaction turns that off until Commit or Rollback. DDL in an
+explicit transaction is rejected to avoid Oracle's implicit commit.
+Do not use SQL transaction-control commands; use the Ada methods.
+No explicit TLS/TCPS options are provided; use a local test server until
+remote transport configuration has been reviewed.
+
+Parameterless Open reads NATDB_ORACLE_HOST, NATDB_ORACLE_PORT,
+NATDB_ORACLE_USER, NATDB_ORACLE_PASSWORD and NATDB_ORACLE_SERVICE; defaults
+are 127.0.0.1, 1521, natdb, empty password and FREEPDB1 respectively.
+The test runner requires a supplied disposable password. Oracle SQL and type
+fixtures do not change the common interface.
+
+Verification: standalone C marker tests passed with GCC and strict warnings.
+Shell syntax checks passed. The OCI SDK and GNAT/GPRbuild are unavailable in
+the editing environment; native adapter compilation, link and full
+server-backed tests in both assertion modes are pending. Do not mark the
+Oracle driver as verified until actual test output is available.
 
 ## Mock backend
 

@@ -1,7 +1,7 @@
 # NATDB — contributor guide
 
 Repository: adxflow/natdb. Project: Native Ada Database Toolkit.
-Initial development milestone: 0.1.0, verified SQLite reference, Mock and MySQL backend against MariaDB; Oracle MySQL server verification pending.
+Initial development milestone: 0.1.0, verified SQLite reference, Mock and MySQL backend against MariaDB; Oracle MySQL server verification pending; Oracle Database OCI backend in development, native verification pending.
 
 ## Architecture rules
 
@@ -22,7 +22,9 @@ Initial development milestone: 0.1.0, verified SQLite reference, Mock and MySQL 
 - Examples and shared tests use Selected.Database_Type and elementary,
   portable SQL with positional ? parameters; native regression tests may
   reference a specific driver. Use a test-only backend-specific schema
-  fixture when shared type tests require different native column mappings.
+  fixtures when shared tests require native column mappings or CLOB SQL
+  predicates. Empty Oracle text requires CLOB, not VARCHAR2; keep the
+  empty vs NULL limitation explicit and do not invent sentinel values.
 - Keep natdb-backend.ads spec-only. Prepare returns Statement_Type'Class via
   build-in-place. Concrete statements are limited controlled objects; their
   finalization closes native resources. Close remains optional early cleanup.
@@ -48,6 +50,9 @@ Initial development milestone: 0.1.0, verified SQLite reference, Mock and MySQL 
 # With a disposable configured MySQL schema:
 ./build-mysql.sh
 ./tests/run-mysql.sh
+# With a disposable configured Oracle schema and OCI SDK:
+./build-oracle.sh
+./tests/run-oracle.sh
 # Ada-only scripted test double:
 ./build-mock.sh
 ./tests/run-mock.sh
@@ -105,3 +110,9 @@ warnings, errors or test failures appear in the successful supplied output.
 This verifies the Mock backend, not SQL execution or transaction semantics
 on a real database. The MySQL backend passed the full suite against MariaDB in both assertion
 modes; Oracle MySQL remains separately unverified.
+
+Oracle Database: the standalone C positional-marker scanner tests and shell
+syntax checks passed. OCI SDK and GNAT/GPRbuild are not installed in the
+editing environment; compilation/linkage against the real OCI SDK and
+all server-backed Ada tests in both assertion modes remain pending.
+Do not confuse Oracle Database OCI with the separate Oracle MySQL client.

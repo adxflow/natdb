@@ -3,6 +3,7 @@ with Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
 with Ada.Text_IO; use Ada.Text_IO;
 with NATDB.Backend; use NATDB.Backend;
 with NATDB.Backend.Selected;
+with Test_String_Schema;
 
 procedure Test_Strings is
    package UTF renames Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
@@ -37,8 +38,7 @@ procedure Test_Strings is
 
    procedure Exercise (Connection : in out Connection_Type'Class) is
    begin
-      Connection.Execute ("CREATE TABLE natdb_strings "
-                          & "(id INTEGER PRIMARY KEY, payload VARCHAR(2048))");
+      Connection.Execute (Test_String_Schema.Create_SQL);
       Connection.Execute ("CREATE TABLE natdb_string_guard (id INTEGER PRIMARY KEY)");
       Connection.Execute ("INSERT INTO natdb_string_guard (id) VALUES (1)");
 
@@ -48,14 +48,14 @@ procedure Test_Strings is
          Read_Stmt : Statement_Type'Class :=
            Connection.Prepare ("SELECT payload FROM natdb_strings WHERE id = ?");
          Search_Stmt : Statement_Type'Class :=
-           Connection.Prepare ("SELECT id FROM natdb_strings WHERE payload = ?");
+           Connection.Prepare ("SELECT id FROM natdb_strings WHERE " & Test_String_Schema.Match_SQL);
          -- A question mark inside a quoted literal or a comment is not a
          -- parameter marker. The doubled apostrophe is a SQL string escape.
          Markers : Statement_Type'Class :=
            Connection.Prepare
              ("SELECT 'literal ? ''quote''' AS marker FROM natdb_strings "
               & "/* ignored ? */ WHERE id = ? -- ignored ?" & ASCII.LF
-              & "AND payload = ?");
+              & "AND " & Test_String_Schema.Match_SQL);
 
          procedure Round_Trip (Label, Value : String) is
             Buffer : String (Value'Range) := Value;
