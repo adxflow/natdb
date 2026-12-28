@@ -46,6 +46,8 @@ typedef struct {
     MYSQL_RES *metadata;
     unsigned long parameters;
     unsigned int columns;
+    /* Prepared metadata is not proof of an executed result set. */
+    int has_result;
     MYSQL_BIND *inputs, *outputs;
     input_t *input;
     output_t *output;
@@ -326,6 +328,17 @@ static int bind_outputs(stmt_t *s)
     return 0;
 }
 
+/* Some clients report "Statement has no result set" when free_result is
+ * called on a prepared-only, already reset or non-query statement.
+ * Keep track of actual executed results, independent of column metadata. */
+static int free_stmt_result(stmt_t *s)
+{
+    if (!s->has_result) return 0;
+    if (mysql_stmt_free_result(s->native)) return stmt_error(s);
+    s->has_result = 0;
+    return 0;
+}
+
 /* Stored procedures/multiple result sets are outside the common interface.
  * Drain them before reporting that limitation. */
 static int reject_extra_results(stmt_t *s)
@@ -333,10 +346,13 @@ static int reject_extra_results(stmt_t *s)
     if (!mysql_stmt_more_results(s->native)) return 0;
     int next;
     do {
-        mysql_stmt_free_result(s->native);
+        if (free_stmt_result(s)) return -1;
         next = mysql_stmt_next_result(s->native);
-        if (next == 0 && mysql_stmt_field_count(s->native))
-            mysql_stmt_store_result(s->native);
+        if (next == 0) {
+            s->has_result = mysql_stmt_field_count(s->native) != 0;
+            if (s->has_result && mysql_stmt_store_result(s->native))
+                return stmt_error(s);
+        }
     } while (next == 0);
     return fail(s->error, "multiple result sets are not supported");
 }
@@ -346,6 +362,7 @@ int natdb_mysql_stmt_execute(stmt_t *s)
     if (s->parameters && mysql_stmt_bind_param(s->native, s->inputs))
         return stmt_error(s);
     if (mysql_stmt_execute(s->native)) return stmt_error(s);
+    s->has_result = mysql_stmt_field_count(s->native) != 0;
     if (metadata(s) || bind_outputs(s)) return -1;
     return reject_extra_results(s);
 }
@@ -373,8 +390,8 @@ int natdb_mysql_stmt_next(stmt_t *s)
 
 int natdb_mysql_stmt_reset(stmt_t *s)
 {
-    if (mysql_stmt_free_result(s->native) || mysql_stmt_reset(s->native))
-        return stmt_error(s);
+    if (free_stmt_result(s)) return -1;
+    if (mysql_stmt_reset(s->native)) return stmt_error(s);
     clear_outputs(s);
     clear_inputs(s);
     return 0;

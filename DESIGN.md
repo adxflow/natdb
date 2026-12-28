@@ -161,6 +161,11 @@ are released. Prepared results are buffered by the client so statements
 on the same connection can be interleaved, with memory proportional to
 result size. The common interface covers one result set per statement;
 prepared multi-result procedures are outside this first implementation.
+The native adapter tracks whether an executed result set is present,
+separately from prepared column metadata. Reset frees only such a result
+set before calling mysql_stmt_reset and clearing the owned bind buffers.
+This avoids Connector/C errors for non-query, prepared-only and repeatedly
+reset statements, while preserving cleanup of buffered query results.
 A raw Execute consumes and discards results; use Prepare/Set for untrusted
 values. Raw multi-statement execution is not enabled. The initial adapter
 uses client-default security configuration without explicit TLS options;
@@ -372,3 +377,14 @@ examples passed. No compiler warnings or test failures were reported.
 SQLite (six tests and three examples) and Mock (its own regression suite)
 also passed locally in both assertion modes after Memory integration. The
 MySQL and Oracle servers were not rerun in this local environment.
+
+A repeat run on 2026-12-28 against local MariaDB 11.8.9 and MariaDB
+Connector/C 3.4.10 exposed a MySQL Reset regression: mysql_stmt_free_result
+returned "Statement has no result set" on an INSERT and on prepared-only
+or already reset statements. The native adapter now tracks actual result
+sets separately from column metadata and frees them only when present.
+With GNAT 14.2.0/GPRbuild all four MySQL tests and three examples passed
+in both assertion modes, including new regressions for prepared-only,
+repeated, failed-execution, partial-result and empty-result resets. The
+native adapter also passed a strict C syntax check (-Wall -Wextra -Werror).
+Oracle MySQL server and Oracle Database server were not rerun for this fix.
