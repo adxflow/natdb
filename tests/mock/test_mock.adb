@@ -93,6 +93,14 @@ procedure Test_Mock is
          S.Execute;
          Check (S.Affected_Rows = 1, "affected rows");
          Check (not S.Next, "write result");
+         S.Reset;
+         S.Set (1, Integer_Type'First);
+         begin
+            S.Execute;
+            raise Program_Error with "Reset retained other parameter slots";
+         exception
+            when Statement_Error => null;
+         end;
       end;
 
       declare

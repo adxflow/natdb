@@ -222,7 +222,12 @@ Compilation and execution of this lifecycle extension are pending because
 GNAT/GPRbuild are unavailable in the editing environment.
 
 The pure Ada Mock backend implements all 31 abstract NATDB operations.
-The static declaration/body coverage and shell syntax checks passed. Its
-Ada build and execution in both assertion modes are pending because
-GNAT/GPRbuild are unavailable in the editing environment. Mock results do
-not establish that SQL or transactions work on any real database.
+User-provided Linux GNAT/GPRbuild output confirms that `963bf2f` compiled,
+bound and linked. Its first assertion-enabled test stopped with
+`Reset retained bindings`; the assertion-disabled run did not start.
+The reset path now explicitly appends unbound values rather than relying
+on vector Set_Length to initialize reused storage. Regression coverage
+also checks partially rebound multi-parameter statements, and the redundant
+body context clause was removed. The corrected build and both assertion-mode
+runs remain pending. Mock results do not establish that SQL or transactions
+work on any real database.

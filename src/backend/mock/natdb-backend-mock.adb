@@ -1,4 +1,3 @@
-with Ada.Calendar;
 with Ada.Containers.Ordered_Maps;
 with Ada.Streams;
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
@@ -279,6 +278,16 @@ package body NATDB.Backend.Mock is
       end if;
    end Finalize;
 
+   procedure Clear_Bindings (Stmt : in out Mock_Statement) is
+   begin
+      Stmt.Bindings.Clear;
+      -- Set_Length alone can expose previously occupied storage again.
+      -- Append explicit unbound values, including when capacity is reused.
+      Stmt.Bindings.Append
+        (New_Item => Binding'(Assigned => False, Item => Null_Value),
+         Count => Stmt.Script.Parameters.Length);
+   end Clear_Bindings;
+
    overriding function Prepare (DB : in out Mock_Type; SQL : String)
       return Statement_Type'Class is
    begin
@@ -295,7 +304,7 @@ package body NATDB.Backend.Mock is
       return Stmt : Mock_Statement do
          -- Finish potentially allocating work before registering the statement.
          Stmt.Script := DB.Queue.First_Element;
-         Stmt.Bindings.Set_Length (Stmt.Script.Parameters.Length);
+         Clear_Bindings (Stmt);
          declare
             State : Shared_State := Lifetimes.Read (DB.Handle);
          begin
@@ -428,8 +437,7 @@ package body NATDB.Backend.Mock is
    begin
       Require_Statement (Stmt);
       Stmt.State := Failed;
-      Stmt.Bindings.Clear;
-      Stmt.Bindings.Set_Length (Stmt.Script.Parameters.Length);
+      Clear_Bindings (Stmt);
       Stmt.Row := 0;
       Stmt.State := Ready;
    end Reset;
