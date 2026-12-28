@@ -1,7 +1,7 @@
 # NATDB — contributor guide
 
 Repository: adxflow/natdb. Project: Native Ada Database Toolkit.
-Initial development milestone: 0.1.0, verified SQLite reference and Mock backends; MySQL backend verification pending.
+Initial development milestone: 0.1.0, verified SQLite reference, Mock and MySQL backend against MariaDB; Oracle MySQL server verification pending.
 
 ## Architecture rules
 
@@ -63,8 +63,7 @@ input as bound data, and the shared Ada type suite passed nine rows covering
 all typed Set/Get overloads. The SQLite-specific CRUD, transaction, type
 (including embedded text NUL) and build-in-place/lifetime tests also passed.
 A separate build and invocation of `test_ada_types` passed again. No compiler
-warnings, errors or test failures appear in the supplied output. Other
-backends and platforms remain unverified.
+warnings, errors or test failures appear in the supplied output. Other platforms were not verified by this SQLite run.
 
 The shared type test uses backend-specific test-only DDL (`Test_Type_Schema`)
 while its test logic and prepared statements are database-independent.
@@ -76,10 +75,14 @@ numeric parameters, empty binary vs NULL, metadata and connection-failure
 cleanup. Shell syntax checks passed. User-provided Linux GNAT/GPRbuild
 output on 2026-12-28 confirms that all seven MySQL programs compiled, bound
 and linked, including the native C adapter in the forced assertion-enabled
-build, without reported compiler warnings. Runtime testing stopped at the
-first Open with Connection_Error: the configured endpoint 127.0.0.1 was
-unreachable. No server-backed SQL test passed yet; the assertion-disabled
-run did not start. The user's exact client library version was not reported.
+build, without reported compiler warnings. User-provided Linux output on 2026-12-28 for the updated test runner
+confirms successful compilation, binding and linking of all seven programs
+and successful execution against MariaDB in both assertion modes. All four
+test programs and three examples passed, including 22 string/parameter cases,
+nine typed round-trip rows covering all Set/Get overloads, native types,
+transactions and lifetime management. No warnings or failures were reported.
+Exact server and client versions were not reported; Oracle MySQL server
+verification remains pending.
 
 The common connection lifecycle now includes the abstract parameterless
 `Open`, `Is_Open` and `Close`. Driver-specific explicit Open overloads
@@ -100,5 +103,5 @@ The explicit unbound-value initialization fixes the earlier reset regression;
 partially rebound multi-parameter statements are also covered. No compiler
 warnings, errors or test failures appear in the successful supplied output.
 This verifies the Mock backend, not SQL execution or transaction semantics
-on a real database. The MySQL Ada/C build succeeded; server-backed
-verification remains pending.
+on a real database. The MySQL backend passed the full suite against MariaDB in both assertion
+modes; Oracle MySQL remains separately unverified.
