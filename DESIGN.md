@@ -25,8 +25,10 @@ selection renames `NATDB.Backend.SQLite`. The renaming makes the driver's
 `Database_Type` and parameterless/default `Open` available under the same
 names without a wrapper, registry, runtime backend identifier or factory.
 
-Examples and shared conformance tests depend on `NATDB.Backend` and
-`NATDB.Backend.Selected` only. Drivers may offer additional connection
+Examples and shared conformance tests use `NATDB.Backend` and
+`NATDB.Backend.Selected` for database operations. The shared type test also
+uses a test-only `Test_Type_Schema` spec from the selected backend's test
+directory so native column mappings do not enter the common API. Drivers may offer additional connection
 configuration; backend selection itself never depends on runtime configuration.
 SQLite currently uses its existing default in-memory connection. Server
 drivers will need an appropriate default connection configuration when added.
@@ -118,3 +120,12 @@ The extended shared string safety suite (`test_strings`, 22 cases) and four
 additional SQLite NUL-byte cases have been added. Its SQL fixtures were
 checked against SQLite locally; compilation and execution of the expanded
 Ada suite in both assertion modes are pending.
+
+The shared `test_ada_types` test exercises every typed Set/Get overload,
+including integer and decimal limits, real tolerance, UTC timestamps,
+UTF-8 text, empty and mutable binary buffers, Boolean and explicit SQL NULL.
+It uses backend-specific test-only DDL (`Test_Type_Schema`) for column types
+while the test logic and prepared statements are independent of the driver.
+All nine SQL fixture rows and SQLite storage types passed a local Python
+SQLite smoke test. Compilation and execution of the Ada test are pending
+because GNAT/GPRbuild are unavailable in the editing environment.

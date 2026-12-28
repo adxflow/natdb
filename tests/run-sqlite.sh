@@ -6,6 +6,7 @@ for mode in enabled disabled; do
     ./build-sqlite.sh -f -XNATDB_ASSERTIONS="$mode"
     ./bin/test_database
     ./bin/test_strings
+    ./bin/test_ada_types
     ./bin/test_sqlite
     ./bin/test_types
     ./bin/test_lifetime

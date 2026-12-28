@@ -17,7 +17,8 @@ Initial development milestone: 0.1.0, SQLite backend.
   Database_Type and a default Open. No runtime backend selection.
 - Examples and shared tests use Selected.Database_Type and elementary,
   portable SQL with positional ? parameters; native regression tests may
-  reference a specific driver.
+  reference a specific driver. Use a test-only backend-specific schema
+  fixture when shared type tests require different native column mappings.
 - Keep natdb-backend.ads spec-only. Prepare returns Statement_Type'Class via
   build-in-place. Concrete statements are limited controlled objects; their
   finalization closes native resources. Close remains optional early cleanup.
@@ -52,3 +53,12 @@ The extended shared string safety suite (`test_strings`, 22 cases) and four
 additional SQLite NUL-byte cases have been added. Its SQL fixtures were
 checked against SQLite locally; compilation and execution of the expanded
 Ada suite in both assertion modes are pending.
+
+The shared `test_ada_types` test exercises every typed Set/Get overload,
+including integer and decimal limits, real tolerance, UTC timestamps,
+UTF-8 text, empty and mutable binary buffers, Boolean and explicit SQL NULL.
+It uses backend-specific test-only DDL (`Test_Type_Schema`) for column types
+while the test logic and prepared statements are independent of the driver.
+All nine SQL fixture rows and SQLite storage types passed a local Python
+SQLite smoke test. Compilation and execution of the Ada test are pending
+because GNAT/GPRbuild are unavailable in the editing environment.
