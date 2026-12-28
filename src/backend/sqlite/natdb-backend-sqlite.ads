@@ -12,6 +12,25 @@
 --  Linux SQLite tests passed at a29135c and 5862064 (both assertion modes),
 --  including the newer Open extension. The exact installed SQLite library
 --  version was not reported.
+--
+--  NATDB data type mapping (recommended SQLite column declarations)
+--
+--  NATDB type           SQLite type
+--  -------------------  ----------------------
+--  Integer_Type         INTEGER
+--  Real_Type            REAL
+--  Decimal_Type         TEXT
+--  Text_Type            TEXT
+--  Timestamp_Type       TEXT
+--  Binary_Type          BLOB
+--  Boolean              INTEGER (0 or 1)
+--  NULL                 NULL (Set_Null / Is_Null)
+--
+--  Use TEXT affinity for Decimal_Type to preserve all 18 digits and
+--  8 fractional digits without binary floating-point conversion.
+--  Timestamp_Type uses UTC date/time text with Ada.Calendar precision.
+--  Text uses UTF-8 bytes with explicit lengths, including embedded NUL.
+--  Empty text and empty blobs are distinct from SQL NULL.
 ------------------------------------------------------------------------------
 
 with Ada.Finalization;

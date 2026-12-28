@@ -14,6 +14,26 @@
 --  The Linux Ada/C build also succeeded; its client version was not reported.
 --  Full server-backed suite passed against MariaDB in both assertion modes.
 --  Oracle MySQL server verification remains pending.
+--
+--  NATDB data type mapping (recommended MySQL / MariaDB column types)
+--
+--  NATDB type           MySQL / MariaDB type
+--  -------------------  ----------------------
+--  Integer_Type         BIGINT (signed)
+--  Real_Type            DOUBLE
+--  Decimal_Type         DECIMAL(18,8)
+--  Text_Type            VARCHAR / TEXT (utf8mb4)
+--  Timestamp_Type       VARCHAR(40)
+--  Binary_Type          BLOB / LONGBLOB
+--  Boolean              BOOLEAN / TINYINT (0 or 1)
+--  NULL                 NULL (Set_Null / Is_Null)
+--
+--  Exact decimals are bound as text and retrieved without float conversion.
+--  Timestamp_Type uses UTC text for full Ada.Calendar precision; native
+--  DATETIME(6) / TIMESTAMP(6) support only representable values with up to
+--  six fractional digits.
+--  Text uses explicit byte lengths, including embedded NUL.
+--  Empty text and empty blobs are distinct from SQL NULL.
 ------------------------------------------------------------------------------
 
 with Ada.Finalization;
