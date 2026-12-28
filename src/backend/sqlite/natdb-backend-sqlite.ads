@@ -1,0 +1,87 @@
+with Ada.Finalization;
+with System;
+
+package NATDB.Backend.SQLite is
+
+   type SQLite_Type is new Ada.Finalization.Limited_Controlled
+     and Connection_Type with private;
+
+   procedure Open
+     (DB : in out SQLite_Type; Filename : String := ":memory:");
+
+   overriding function Is_Open
+     (DB : SQLite_Type) return Boolean;
+   overriding procedure Close (DB : in out SQLite_Type);
+   overriding procedure Execute (DB : in out SQLite_Type; SQL : String);
+   overriding function Prepare
+     (DB : in out SQLite_Type; SQL : String) return Statement_Access;
+   overriding procedure Begin_Transaction (DB : in out SQLite_Type);
+   overriding procedure Commit (DB : in out SQLite_Type);
+   overriding procedure Rollback (DB : in out SQLite_Type);
+
+private
+
+   type SQLite_Type is new Ada.Finalization.Limited_Controlled
+     and Connection_Type with record
+      Handle : System.Address := System.Null_Address;
+   end record;
+
+   overriding procedure Finalize (DB : in out SQLite_Type);
+
+   type Statement_State is (Ready, Pending_Row, At_Row, Exhausted, Failed, Closed);
+
+   type SQLite_Statement is new Ada.Finalization.Limited_Controlled
+     and Statement_Type with record
+      DB_Handle : System.Address := System.Null_Address;
+      Handle    : System.Address := System.Null_Address;
+      State     : Statement_State := Closed;
+      Count     : Natural := 0;
+      Changed   : Boolean := False;
+   end record;
+
+   overriding procedure Execute (Stmt : in out SQLite_Statement);
+   overriding function Next (Stmt : in out SQLite_Statement) return Boolean;
+   overriding procedure Reset (Stmt : in out SQLite_Statement);
+   overriding procedure Close (Stmt : in out SQLite_Statement);
+   overriding procedure Finalize (Stmt : in out SQLite_Statement);
+
+   overriding procedure Set
+     (Stmt : in out SQLite_Statement; Index : Parameter_Index; Value : Integer_Type);
+   overriding procedure Set
+     (Stmt : in out SQLite_Statement; Index : Parameter_Index; Value : Real_Type);
+   overriding procedure Set
+     (Stmt : in out SQLite_Statement; Index : Parameter_Index; Value : Decimal_Type);
+   overriding procedure Set
+     (Stmt : in out SQLite_Statement; Index : Parameter_Index; Value : Boolean);
+   overriding procedure Set
+     (Stmt : in out SQLite_Statement; Index : Parameter_Index; Value : Text_Type);
+   overriding procedure Set
+     (Stmt : in out SQLite_Statement; Index : Parameter_Index; Value : Timestamp_Type);
+   overriding procedure Set
+     (Stmt : in out SQLite_Statement; Index : Parameter_Index; Value : Binary_Type);
+   overriding procedure Set_Null
+     (Stmt : in out SQLite_Statement; Index : Parameter_Index);
+
+   overriding function Get
+     (Stmt : SQLite_Statement; Column : Column_Index) return Integer_Type;
+   overriding function Get
+     (Stmt : SQLite_Statement; Column : Column_Index) return Real_Type;
+   overriding function Get
+     (Stmt : SQLite_Statement; Column : Column_Index) return Decimal_Type;
+   overriding function Get
+     (Stmt : SQLite_Statement; Column : Column_Index) return Boolean;
+   overriding function Get
+     (Stmt : SQLite_Statement; Column : Column_Index) return Text_Type;
+   overriding function Get
+     (Stmt : SQLite_Statement; Column : Column_Index) return Timestamp_Type;
+   overriding function Get
+     (Stmt : SQLite_Statement; Column : Column_Index) return Binary_Type;
+   overriding function Is_Null
+     (Stmt : SQLite_Statement; Column : Column_Index) return Boolean;
+
+   overriding function Column_Count (Stmt : SQLite_Statement) return Natural;
+   overriding function Column_Name
+     (Stmt : SQLite_Statement; Column : Column_Index) return String;
+   overriding function Affected_Rows (Stmt : SQLite_Statement) return Natural;
+
+end NATDB.Backend.SQLite;
