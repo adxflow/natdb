@@ -10,8 +10,8 @@ backend contract is defined in Ada, not by a particular database's C API.
 
 Initial development version **0.1.0**. SQLite is the verified reference backend.
 MySQL is implemented as a second backend using the native C prepared-statement
-API (Oracle MySQL client or MariaDB Connector/C); full server-backed verification
-is pending. Mock is a verified pure Ada scripted test double, not a SQL database.
+API (Oracle MySQL client or MariaDB Connector/C); the full suite passed against
+MariaDB. Oracle MySQL server verification remains pending. Mock is a verified pure Ada scripted test double, not a SQL database.
 PostgreSQL, Firebird, DuckDB, Oracle and ODBC remain possible future backends.
 
 ## Build and test
@@ -60,24 +60,24 @@ The build script discovers `mysqlclient` or MariaDB Connector/C via pkg-config
 `bin/mysql/`, so switching backends cannot accidentally reuse SQLite programs.
 
 Use a **dedicated disposable, empty test schema** with `utf8mb4` and InnoDB.
-For a local test server, run as a database administrator (choose a password):
+For a local test server, run as a database administrator (local disposable test account):
 
 ```sql
 CREATE DATABASE natdb CHARACTER SET utf8mb4;
-CREATE USER 'natdb'@'127.0.0.1' IDENTIFIED BY 'choose-your-own-test-password';
+CREATE USER 'natdb'@'127.0.0.1' IDENTIFIED BY 'TESTPASSWORT';
 GRANT ALL PRIVILEGES ON natdb.* TO 'natdb'@'127.0.0.1';
 ```
 
-The test runner defaults to `natdb@127.0.0.1:3306/natdb` and prompts once
-for the password without echoing it. Only use a disposable test schema:
+The test runner defaults to `natdb@127.0.0.1:3306/natdb` with the fixed
+local test password `TESTPASSWORT`, without prompting. Only use a disposable test schema:
 
 ```sh
 ./tests/run-mysql.sh
 ```
 
-All settings can be overridden with environment variables. For unattended
-runs, set `NATDB_MYSQL_PASSWORD` beforehand (an explicitly empty value is
-allowed). No credentials are committed. To run individual executables
+All settings can be overridden with environment variables, including
+`NATDB_MYSQL_PASSWORD` (an explicitly empty value is allowed). The fixed
+password in the runner is public test data; never reuse it for real accounts. To run individual executables
 outside the test runner, configure the environment yourself; the library's
 parameterless Open still defaults to schema `natdb_test`:
 
@@ -204,8 +204,7 @@ input as bound data, and the shared Ada type suite passed nine rows covering
 all typed Set/Get overloads. The SQLite-specific CRUD, transaction, type
 (including embedded text NUL) and build-in-place/lifetime tests also passed.
 A separate build and invocation of `test_ada_types` passed again. No compiler
-warnings, errors or test failures appear in the supplied output. Other
-backends and platforms remain unverified.
+warnings, errors or test failures appear in the supplied output. Other platforms were not verified by this SQLite run.
 
 The shared string and type tests exercise UTF-8 round trips, empty values
 versus NULL, bound buffer ownership, SQL-like input, exact decimal values,
@@ -220,10 +219,14 @@ numeric parameters, empty binary vs NULL, metadata and connection-failure
 cleanup. Shell syntax checks passed. User-provided Linux GNAT/GPRbuild
 output on 2026-12-28 confirms that all seven MySQL programs compiled, bound
 and linked, including the native C adapter in the forced assertion-enabled
-build, without reported compiler warnings. Runtime testing stopped at the
-first Open with Connection_Error: the configured endpoint 127.0.0.1 was
-unreachable. No server-backed SQL test passed yet; the assertion-disabled
-run did not start. The user's exact client library version was not reported.
+build, without reported compiler warnings. User-provided Linux output on 2026-12-28 for the updated test runner
+confirms successful compilation, binding and linking of all seven programs
+and successful execution against MariaDB in both assertion modes. All four
+test programs and three examples passed, including 22 string/parameter cases,
+nine typed round-trip rows covering all Set/Get overloads, native types,
+transactions and lifetime management. No warnings or failures were reported.
+Exact server and client versions were not reported; Oracle MySQL server
+verification remains pending.
 
 The common connection lifecycle now includes the abstract parameterless
 `Open`, `Is_Open` and `Close`. Driver-specific explicit Open overloads
@@ -244,5 +247,5 @@ The explicit unbound-value initialization fixes the earlier reset regression;
 partially rebound multi-parameter statements are also covered. No compiler
 warnings, errors or test failures appear in the successful supplied output.
 This verifies the Mock backend, not SQL execution or transaction semantics
-on a real database. The MySQL Ada/C build succeeded; server-backed
-verification remains pending.
+on a real database. The MySQL backend passed the full suite against MariaDB in both assertion
+modes; Oracle MySQL remains separately unverified.
