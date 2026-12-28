@@ -17,10 +17,10 @@ Initial development version **0.1.0**. SQLite is the verified reference backend.
 MySQL is implemented as a second backend using the native C prepared-statement
 API (Oracle MySQL client or MariaDB Connector/C); the full suite passed against
 MariaDB. Oracle MySQL server verification remains pending. Mock is a verified pure Ada scripted test double, not a SQL database.
-Oracle Database has a native OCI backend (development; the user reported a
-successful SDK build before the data type rename; server-backed verification
-remains pending). PostgreSQL, Firebird, DuckDB and ODBC
-remain possible future backends.
+The native Oracle Database OCI backend passed the full suite against Oracle
+AI Database 26ai Free. Memory is a native Ada 2012 relational in-memory SQL
+backend, independent of external database libraries. PostgreSQL, Firebird,
+DuckDB and ODBC remain possible future backends.
 
 ## Build and test
 
@@ -41,7 +41,8 @@ The test script runs with assertions both enabled and disabled, like NAT.
 
 The backend is selected **at compile time** by `NATDB_BACKEND` in
 `natdb.gpr`. SQLite is the default; `mysql` selects the native MySQL driver,
-`oracle` selects the native Oracle OCI driver, and `mock` selects the Ada-only test double.
+`oracle` selects the native Oracle OCI driver, `memory` selects the native Ada
+SQL engine, and `mock` selects the Ada-only test double.
 Each driver provides its own `NATDB.Backend.Selected` library-unit package
 renaming and the common concrete type `Database_Type`. Only the selected
 driver's source directory and linker settings are included. There is no
@@ -105,7 +106,7 @@ text, multiple live statements, reset and automatic finalization. The initial
 adapter has no custom TLS/authentication configuration; use a local test server
 for verification and configure/review transport security before remote use.
 
-### Oracle Database (OCI, development)
+### Oracle Database (OCI)
 
 Install GNAT/GPRbuild, GCC and the matching Linux x86-64 **Basic + SDK**
 packages of [Oracle Instant Client](https://www.oracle.com/database/technologies/instant-client/downloads.html).
@@ -158,9 +159,35 @@ Use CLOB rather than VARCHAR2 when empty text must be distinct from NULL.
 Oracle's VARCHAR2 cannot store that distinction. Text comparisons in the
 Oracle string test use DBMS_LOB.COMPARE. See DESIGN.md and the backend
 specification for type mappings, supported statements and compatibility
-limits. The local C marker translator test passed; the OCI adapter and
-Ada compiler/server tests have not yet been executed against a real SDK
-or database. Treat this backend as experimental until those pass.
+limits.
+
+User-provided Linux GNAT/GPRbuild output on 2026-12-28 confirms that commit
+`8648fe0` built the OCI adapter against the Oracle Instant Client SDK and
+passed the Oracle SQL marker tests, all four Ada test programs and three
+examples in both assertion modes against Oracle AI Database 26ai Free
+(23.26.4.0.0). This includes 22 string/parameter cases, nine typed round-trip
+rows, native types, transactions and lifetime tests. No compiler warnings or
+test failures appear in the supplied output. Oracle MySQL server verification
+is still a separate pending item.
+
+### Memory (Ada-only SQL engine)
+
+The Memory backend needs GNAT and GPRbuild only. No C library, database
+server, connection configuration or file is needed.
+
+```sh
+./build-memory.sh
+./tests/run-memory.sh
+./bin/memory/crud
+```
+
+All existing SQL examples and shared conformance tests run unchanged.
+Memory implements six SQL statements, typed parameters and values, SQL NULL,
+simple constraints, sorting, DISTINCT, COUNT(*) and real transactions.
+Each Open creates an isolated in-memory database; Close discards it.
+The grammar is based on ODBC Minimum SQL Grammar but is not yet a complete
+implementation of that standard. See [MEMORY_SQL.md](MEMORY_SQL.md) for
+coverage and limits.
 
 ### Mock (Ada only)
 
@@ -247,17 +274,20 @@ src/backend/sqlite/  Native SQLite driver and selected-package renaming
 src/backend/mysql/   Native MySQL driver, C ABI adapter and selected renaming
 src/backend/oracle/  Native Oracle OCI driver, adapter and selected renaming
 src/backend/mock/    Pure Ada scripted test double
+src/backend/memory/  Pure Ada relational SQL engine
 examples/            Hello, CRUD and transactions
 tests/               Shared database, string and Ada type tests; test scripts
 tests/sqlite/        SQLite-specific regression tests
 tests/mysql/         MySQL-specific regression tests and type schema
 tests/oracle/        Oracle-specific regression tests and schema fixtures
 tests/mock/          Ada-only type, expectation, fault and lifecycle tests
+tests/memory/        Memory SQL, transaction and lifetime regression tests
 natdb.gpr            GPR project
 build-sqlite.sh      SQLite build
 build-mysql.sh       MySQL build
 build-oracle.sh      Oracle build
 build-mock.sh        Mock build
+build-memory.sh      Memory build
 ```
 
 Statements use Ada limited class-wide return objects (build-in-place); no
@@ -323,3 +353,13 @@ The `Float_Type`, `Time_Type` and `Boolean_Type` naming migration has been
 checked statically across all four backends. The shared type test and Mock test
 cover Boolean true, false, SQL NULL and invalid integer Boolean values. Re-run
 the backend test suites after this migration; no new native test run is claimed.
+
+The initial Memory implementation was built locally on Linux x86_64 using
+GNAT 14.2.0 and GPRbuild with a local toolchain configuration on 2026-12-28.
+`./tests/run-memory.sh` completed in both assertion modes: four automated
+tests (including 22 string/parameter cases, nine typed rows and Memory SQL,
+constraint, atomicity, transaction and lifetime regressions) and three
+examples passed. No compiler warnings or test failures were reported.
+SQLite (six tests and three examples) and Mock (its own regression suite)
+also passed locally in both assertion modes after Memory integration. The
+MySQL and Oracle servers were not rerun in this local environment.

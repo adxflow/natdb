@@ -45,7 +45,7 @@ SQLite uses its default in-memory connection. MySQL's parameterless Open reads
 to the disposable `natdb` test schema with a fixed local test password;
 explicit settings override its defaults. The library's own default schema
 remains `natdb_test`. Explicit Open overloads remain backend-specific. MySQL binaries use `bin/mysql/`; Oracle uses `bin/oracle/`; Mock binaries
-use `bin/mock/`; SQLite retains `bin/`.
+use `bin/mock/`; Memory uses `bin/memory/`; SQLite retains `bin/`.
 
 The examples use a portable subset of SQL (basic CREATE/DROP TABLE,
 INSERT/UPDATE/DELETE/SELECT, INTEGER, VARCHAR, and explicitly bound
@@ -166,7 +166,7 @@ values. Raw multi-statement execution is not enabled. The initial adapter
 uses client-default security configuration without explicit TLS options;
 remote deployments need a separate transport security review.
 
-## Oracle Database backend (development)
+## Oracle Database backend
 
 The OCI driver targets Instant Client 19c or newer, using its installed
 header and library. Ada retains the existing class-wide statement return,
@@ -237,11 +237,14 @@ are 127.0.0.1, 1521, natdb, empty password and FREEPDB1 respectively.
 The test runner requires a supplied disposable password. Oracle SQL and type
 fixtures do not change the common interface.
 
-Verification: standalone C marker tests passed with GCC and strict warnings.
-Shell syntax checks passed. The OCI SDK and GNAT/GPRbuild are unavailable in
-the editing environment; native adapter compilation, link and full
-server-backed tests in both assertion modes are pending. Do not mark the
-Oracle driver as verified until actual test output is available.
+User-provided Linux GNAT/GPRbuild output on 2026-12-28 confirms that commit
+`8648fe0` built the OCI adapter against the Oracle Instant Client SDK and
+passed the Oracle SQL marker tests, all four Ada test programs and three
+examples in both assertion modes against Oracle AI Database 26ai Free
+(23.26.4.0.0). This includes 22 string/parameter cases, nine typed round-trip
+rows, native types, transactions and lifetime tests. No compiler warnings or
+test failures appear in the supplied output. Oracle MySQL server verification
+is still a separate pending item.
 
 ## Mock backend
 
@@ -273,6 +276,34 @@ metadata, wrong SQL/parameters, one-shot faults and defensive lifetimes.
 The real SQLite/MySQL conformance tests do not run against Mock because
 their SQL requires a real engine. Do not treat scripted success as a
 database integration test.
+
+## Memory backend
+
+Memory implements the same Connection_Type and Statement_Type interfaces,
+without native imports or server configuration. It is not Mock: SQL is
+actually parsed and executed on independent databases owned by Open/Close.
+
+The concrete backend uses private discriminated Ada records for typed
+values, including distinct unbound and NULL states. Five private child
+packages separate Lexer, Parser, Values, Storage and Executor. Tables and
+rows are standard Ada containers; the parse tree uses an arena of
+condition nodes. Prepare owns a command, typed bindings and result rows.
+Execution validates schema references and bindings; Reset clears bindings,
+results and execution state. Results are materialized and remain valid
+across later writes by other statements on the open connection.
+
+A protected map owns connection state, addressed through stable IDs.
+No statement or connection access value is required; explicit Close rejects
+live statements, and finalization invalidates them safely. Write commands
+use a complete candidate database and publish it only on success. Begin
+takes a separate snapshot, Commit drops it, and Rollback restores it,
+including DDL. Nested transactions are rejected. There is no durable storage
+or shared database between connections.
+
+The initial SQL subset and deliberate restrictions are in
+[MEMORY_SQL.md](MEMORY_SQL.md). The common API is unchanged. The strategy
+prioritizes correctness over performance; there is no query optimizer or
+index, and database copies make large workloads unsuitable for now.
 
 ## Verification
 
@@ -331,3 +362,13 @@ The `Float_Type`, `Time_Type` and `Boolean_Type` naming migration has been
 checked statically across all four backends. The shared type test and Mock test
 cover Boolean true, false, SQL NULL and invalid integer Boolean values. Re-run
 the backend test suites after this migration; no new native test run is claimed.
+
+The initial Memory implementation was built locally on Linux x86_64 using
+GNAT 14.2.0 and GPRbuild with a local toolchain configuration on 2026-12-28.
+`./tests/run-memory.sh` completed in both assertion modes: four automated
+tests (including 22 string/parameter cases, nine typed rows and Memory SQL,
+constraint, atomicity, transaction and lifetime regressions) and three
+examples passed. No compiler warnings or test failures were reported.
+SQLite (six tests and three examples) and Mock (its own regression suite)
+also passed locally in both assertion modes after Memory integration. The
+MySQL and Oracle servers were not rerun in this local environment.

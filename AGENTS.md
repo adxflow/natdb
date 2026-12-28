@@ -1,7 +1,7 @@
 # NATDB — contributor guide
 
 Repository: adxflow/natdb. Project: Native Ada Database Toolkit.
-Initial development milestone: 0.1.0, verified SQLite reference, Mock and MySQL backend against MariaDB; Oracle MySQL server verification pending; Oracle Database OCI backend in development, user-reported SDK build successful before the data type rename, server-backed verification pending.
+Initial development milestone: 0.1.0, verified SQLite reference, Mock and MySQL backend against MariaDB; Oracle MySQL server verification pending; Oracle Database OCI verified against Oracle AI Database 26ai Free; initial Ada-native Memory SQL engine implemented.
 
 ## Architecture rules
 
@@ -41,6 +41,10 @@ Initial development milestone: 0.1.0, verified SQLite reference, Mock and MySQL 
 - Keep Mock a pure Ada test double with scripted expectations and fault
   injection. Its private fixture values are not a common data type API.
   Do not implement a SQL parser or run real SQL conformance tests against Mock.
+- Keep Memory a separate pure Ada SQL engine; follow MEMORY_SQL.md for
+  grammar coverage. Its private discriminated values are not a common API.
+  Preserve exact decimal storage, typed parameters, atomic writes and
+  transactional rollback including DDL. Keep persistence separate.
 - Preserve the documented lifecycle, type and transaction contracts in DESIGN.md.
 - Add a small backend-independent example and regression tests for new behavior.
 - Keep build scripts and the project file in the NAT style. Do not claim a
@@ -60,6 +64,9 @@ Initial development milestone: 0.1.0, verified SQLite reference, Mock and MySQL 
 # Ada-only scripted test double:
 ./build-mock.sh
 ./tests/run-mock.sh
+# Ada-only SQL engine:
+./build-memory.sh
+./tests/run-memory.sh
 ```
 
 Run examples and both assertion modes, distinguish executed tests from
@@ -115,13 +122,26 @@ This verifies the Mock backend, not SQL execution or transaction semantics
 on a real database. The MySQL backend passed the full suite against MariaDB in both assertion
 modes; Oracle MySQL remains separately unverified.
 
-Oracle Database: the standalone C positional-marker scanner tests and shell
-syntax checks passed. OCI SDK and GNAT/GPRbuild are not installed in the
-editing environment; compilation/linkage against the real OCI SDK and
-all server-backed Ada tests in both assertion modes remain pending.
-Do not confuse Oracle Database OCI with the separate Oracle MySQL client.
+User-provided Linux GNAT/GPRbuild output on 2026-12-28 confirms that commit
+`8648fe0` built the OCI adapter against the Oracle Instant Client SDK and
+passed the Oracle SQL marker tests, all four Ada test programs and three
+examples in both assertion modes against Oracle AI Database 26ai Free
+(23.26.4.0.0). This includes 22 string/parameter cases, nine typed round-trip
+rows, native types, transactions and lifetime tests. No compiler warnings or
+test failures appear in the supplied output. Oracle MySQL server verification
+is still a separate pending item.
 
 The `Float_Type`, `Time_Type` and `Boolean_Type` naming migration has been
 checked statically across all four backends. The shared type test and Mock test
 cover Boolean true, false, SQL NULL and invalid integer Boolean values. Re-run
 the backend test suites after this migration; no new native test run is claimed.
+
+The initial Memory implementation was built locally on Linux x86_64 using
+GNAT 14.2.0 and GPRbuild with a local toolchain configuration on 2026-12-28.
+`./tests/run-memory.sh` completed in both assertion modes: four automated
+tests (including 22 string/parameter cases, nine typed rows and Memory SQL,
+constraint, atomicity, transaction and lifetime regressions) and three
+examples passed. No compiler warnings or test failures were reported.
+SQLite (six tests and three examples) and Mock (its own regression suite)
+also passed locally in both assertion modes after Memory integration. The
+MySQL and Oracle servers were not rerun in this local environment.

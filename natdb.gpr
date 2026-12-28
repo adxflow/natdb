@@ -1,7 +1,7 @@
 project NATDB is
    type Assertion_Mode is ("enabled", "disabled");
    Assertions : Assertion_Mode := external ("NATDB_ASSERTIONS", "enabled");
-   type Backend_Mode is ("sqlite", "mysql", "oracle", "mock");
+   type Backend_Mode is ("sqlite", "mysql", "oracle", "mock", "memory");
    Backend : Backend_Mode := external ("NATDB_BACKEND", "sqlite");
 
    Common_Mains := ("hello.adb", "crud.adb", "transactions.adb",
@@ -27,6 +27,12 @@ project NATDB is
                               "src/backend/oracle", "examples", "tests", "tests/oracle");
          for Main use Common_Mains & ("test_oracle.adb");
          for Exec_Dir use "bin/oracle";
+      when "memory" =>
+         for Languages use ("Ada");
+         for Source_Dirs use ("src/public", "src/core", "src/backend",
+                              "src/backend/memory", "examples", "tests", "tests/memory");
+         for Main use Common_Mains & ("test_memory.adb");
+         for Exec_Dir use "bin/memory";
       when "mock" =>
          for Languages use ("Ada");
          for Source_Dirs use ("src/public", "src/core", "src/backend",
@@ -45,7 +51,7 @@ project NATDB is
             for Default_Switches ("C") use ("-std=gnu11", "-Wall", "-Wextra", "-g")
               & external_as_list ("NATDB_ORACLE_CFLAGS", " ");
          when "sqlite" => null;
-         when "mock" => null;
+         when "mock" | "memory" => null;
       end case;
       case Assertions is
          when "enabled" =>
@@ -63,7 +69,7 @@ project NATDB is
             for Default_Switches ("Ada") use external_as_list ("NATDB_MYSQL_LIBS", " ");
          when "oracle" =>
             for Default_Switches ("Ada") use external_as_list ("NATDB_ORACLE_LIBS", " ");
-         when "mock" => null;
+         when "mock" | "memory" => null;
       end case;
    end Linker;
 end NATDB;
