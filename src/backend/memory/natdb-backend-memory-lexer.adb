@@ -1,5 +1,4 @@
 with Ada.Characters.Handling;
-with NATDB.Core;
 
 package body NATDB.Backend.Memory.Lexer is
    function Scan (SQL : String) return Token_Vectors.Vector is
@@ -79,7 +78,14 @@ package body NATDB.Backend.Memory.Lexer is
          Emit (Number_Literal, SQL (Start .. P - 1), Start);
       end Number;
    begin
-      NATDB.Core.Check_SQL (SQL);
+      if SQL'Length = 0 then
+         raise Statement_Error with "Empty SQL statement";
+      end if;
+      for Ch of SQL loop
+         if Ch = Character'Val (0) then
+            raise Statement_Error with "NUL in SQL statement";
+         end if;
+      end loop;
       while P <= SQL'Last loop
          declare
             Start : constant Integer := P;

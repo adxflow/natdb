@@ -29,6 +29,8 @@ Initial development milestone: 0.1.0, verified SQLite reference, Mock and MySQL 
   fixtures when shared tests require native column mappings or CLOB SQL
   predicates. Empty Oracle text requires CLOB, not VARCHAR2; keep the
   empty vs NULL limitation explicit and do not invent sentinel values.
+- Keep concrete backend implementations independent. No common implementation
+  layer or utility packages between drivers; SQL validation is backend-local.
 - Keep natdb-backend.ads spec-only. Prepare returns Statement_Type'Class via
   build-in-place. Concrete statements are limited controlled objects; their
   finalization closes native resources. Close remains optional early cleanup.
@@ -177,3 +179,12 @@ Connector/C 3.4.10 passed their full suites in both assertion modes.
 The Oracle C marker test passed; the Oracle database server suite was not
 rerun locally. No build warnings or test failures were reported in these
 successful runs.
+
+The shared Core package was removed; each concrete backend validates SQL
+locally, with regressions for empty and NUL-containing SQL in Execute and
+Prepare (and Expect for Mock). The public interface is unchanged.
+GNAT 14.2.0/GPRbuild on Linux x86_64 passed the complete SQLite, Memory,
+Mock and MySQL/MariaDB 11.8.9 suites in both assertion modes, including
+the new regressions. The Oracle Ada backend body and shared conformance
+test compiled in both assertion modes, and the Oracle C marker test passed.
+The OCI adapter and Oracle server suite were not rerun in this environment.

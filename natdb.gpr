@@ -10,32 +10,32 @@ project NATDB is
    case Backend is
       when "sqlite" =>
          for Languages use ("Ada");
-         for Source_Dirs use ("src/public", "src/core", "src/backend",
+         for Source_Dirs use ("src/public", "src/backend",
                               "src/backend/sqlite", "examples", "tests", "tests/sqlite");
          for Main use Common_Mains & ("test_sqlite.adb", "test_types.adb",
                                      "test_lifetime.adb");
          for Exec_Dir use "bin";
       when "mysql" =>
          for Languages use ("Ada", "C");
-         for Source_Dirs use ("src/public", "src/core", "src/backend",
+         for Source_Dirs use ("src/public", "src/backend",
                               "src/backend/mysql", "examples", "tests", "tests/mysql");
          for Main use Common_Mains & ("test_mysql.adb");
          for Exec_Dir use "bin/mysql";
       when "oracle" =>
          for Languages use ("Ada", "C");
-         for Source_Dirs use ("src/public", "src/core", "src/backend",
+         for Source_Dirs use ("src/public", "src/backend",
                               "src/backend/oracle", "examples", "tests", "tests/oracle");
          for Main use Common_Mains & ("test_oracle.adb");
          for Exec_Dir use "bin/oracle";
       when "memory" =>
          for Languages use ("Ada");
-         for Source_Dirs use ("src/public", "src/core", "src/backend",
+         for Source_Dirs use ("src/public", "src/backend",
                               "src/backend/memory", "examples", "tests", "tests/memory");
          for Main use Common_Mains & ("test_memory.adb", "test_memory_persistence.adb");
          for Exec_Dir use "bin/memory";
       when "mock" =>
          for Languages use ("Ada");
-         for Source_Dirs use ("src/public", "src/core", "src/backend",
+         for Source_Dirs use ("src/public", "src/backend",
                               "src/backend/mock", "tests/mock");
          for Main use ("test_mock.adb");
          for Exec_Dir use "bin/mock";

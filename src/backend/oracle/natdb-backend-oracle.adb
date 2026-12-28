@@ -7,7 +7,6 @@ with Ada.Strings.Fixed;
 with Interfaces;
 with Interfaces.C;
 with Interfaces.C.Strings;
-with NATDB.Core;
 
 package body NATDB.Backend.Oracle is
    package C renames Interfaces.C;
@@ -138,6 +137,18 @@ package body NATDB.Backend.Oracle is
          raise Database_Error with Message (Native_Stmt_Error (Stmt.Handle), Operation);
       end if;
    end Check;
+
+   procedure Check_SQL (SQL : String) is
+   begin
+      if SQL'Length = 0 then
+         raise Statement_Error with "Empty SQL statement";
+      end if;
+      for Ch of SQL loop
+         if Ch = Character'Val (0) then
+            raise Statement_Error with "NUL in SQL statement";
+         end if;
+      end loop;
+   end Check_SQL;
 
    procedure Require_Open (DB : Oracle_Type) is
    begin
@@ -292,7 +303,7 @@ package body NATDB.Backend.Oracle is
       Buffer : aliased constant C.char_array := C.To_C (SQL);
    begin
       Require_Open (DB);
-      NATDB.Core.Check_SQL (SQL);
+      Check_SQL (SQL);
       if Native_Query (DB.Handle, Buffer'Address, C.unsigned_long (SQL'Length)) /= 0 then
          raise Database_Error with Message (Native_DB_Error (DB.Handle), "execute");
       end if;
@@ -303,7 +314,7 @@ package body NATDB.Backend.Oracle is
       Buffer : aliased constant C.char_array := C.To_C (SQL);
    begin
       Require_Open (DB);
-      NATDB.Core.Check_SQL (SQL);
+      Check_SQL (SQL);
       return S : Oracle_Statement do
          S.Handle := Native_Prepare (DB.Handle, Buffer'Address,
                                      C.unsigned_long (SQL'Length));

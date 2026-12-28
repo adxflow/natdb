@@ -1,3 +1,4 @@
+with Ada.Exceptions; use Ada.Exceptions;
 with Ada.Text_IO; use Ada.Text_IO;
 with NATDB.Backend; use NATDB.Backend;
 with NATDB.Backend.Selected;
@@ -13,6 +14,27 @@ procedure Test_Database is
    end Check;
 
    procedure Exercise (Connection : in out Connection_Type'Class) is
+      procedure Reject_SQL (SQL, Message : String) is
+      begin
+         begin
+            Connection.Execute (SQL);
+            raise Program_Error with "Execute accepted invalid SQL";
+         exception
+            when E : Statement_Error =>
+               Check (Exception_Message (E) = Message, "Execute SQL validation");
+         end;
+         begin
+            declare
+               Stmt : Statement_Type'Class := Connection.Prepare (SQL);
+            begin
+               Stmt.Close;
+               raise Program_Error with "Prepare accepted invalid SQL";
+            end;
+         exception
+            when E : Statement_Error =>
+               Check (Exception_Message (E) = Message, "Prepare SQL validation");
+         end;
+      end Reject_SQL;
    begin
       Check (not Connection.Is_Open, "initially closed");
       Connection.Open;
@@ -25,6 +47,10 @@ procedure Test_Database is
       end;
       Check (Connection.Is_Open, "failed Open must preserve connection");
       Connection.Execute ("CREATE TABLE natdb_test (id INTEGER, name VARCHAR(100))");
+      Reject_SQL ("", "Empty SQL statement");
+      -- Reject embedded NUL before a native API can see truncated SQL.
+      Reject_SQL ("DROP TABLE natdb_test" & ASCII.NUL & "invalid",
+                  "NUL in SQL statement");
       declare
          Stmt : Statement_Type'Class :=
            Connection.Prepare ("INSERT INTO natdb_test (id, name) VALUES (?, ?)");

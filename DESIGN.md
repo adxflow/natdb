@@ -3,7 +3,9 @@
 ## Principles
 
 - Ada 2012, limited interfaces and native Ada types.
-- The backend contract lives in `src/backend/natdb-backend.ads`.
+- The backend contract lives in `src/backend/natdb-backend.ads` (spec only).
+- Concrete backends are self-contained: no shared implementation or utility
+  packages between drivers. Each backend validates its own SQL input.
 - Drivers adapt to NATDB, not the other way around. Native imports stay inside
   the concrete backend body; no C types in the common API.
 - Connection and statement are independent objects. A connection can prepare

@@ -7,7 +7,6 @@ with Interfaces;
 with Interfaces.C;
 with Interfaces.C.Strings;
 with System.Storage_Elements;
-with NATDB.Core;
 
 package body NATDB.Backend.SQLite is
 
@@ -264,7 +263,14 @@ package body NATDB.Backend.SQLite is
       Code : C.int;
    begin
       Require_Open (DB);
-      NATDB.Core.Check_SQL (SQL);
+      if SQL'Length = 0 then
+         raise Statement_Error with "Empty SQL statement";
+      end if;
+      for Ch of SQL loop
+         if Ch = Character'Val (0) then
+            raise Statement_Error with "NUL in SQL statement";
+         end if;
+      end loop;
 
       -- The actual statement is built in the caller's result object.
       -- Finalize also runs if initialization of that object fails.

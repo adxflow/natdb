@@ -1,7 +1,6 @@
 with Ada.Containers.Ordered_Maps;
 with Ada.Streams;
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
-with NATDB.Core;
 
 package body NATDB.Backend.Mock is
    use type Ada.Calendar.Time;
@@ -86,6 +85,18 @@ package body NATDB.Backend.Mock is
       end if;
    end Ensure_State;
 
+   procedure Check_SQL (SQL : String) is
+   begin
+      if SQL'Length = 0 then
+         raise Statement_Error with "Empty SQL statement";
+      end if;
+      for Ch of SQL loop
+         if Ch = Character'Val (0) then
+            raise Statement_Error with "NUL in SQL statement";
+         end if;
+      end loop;
+   end Check_SQL;
+
    procedure Require_Open (DB : Mock_Type) is
    begin
       if not DB.Is_Open then
@@ -166,7 +177,7 @@ package body NATDB.Backend.Mock is
       Item : Expectation;
       State : Shared_State;
    begin
-      NATDB.Core.Check_SQL (SQL);
+      Check_SQL (SQL);
       Ensure_State (DB);
       Item.SQL := To_Unbounded_String (SQL);
       Item.Affected := Affected_Rows;
@@ -292,7 +303,7 @@ package body NATDB.Backend.Mock is
       return Statement_Type'Class is
    begin
       Require_Open (DB);
-      NATDB.Core.Check_SQL (SQL);
+      Check_SQL (SQL);
       Check_Fault (DB.Handle, Prepare_Call);
       if DB.Queue.Is_Empty then
          raise Statement_Error with "Unexpected mock SQL: " & SQL;

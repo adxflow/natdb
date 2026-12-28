@@ -291,7 +291,6 @@ end Example;
 
 ```text
 src/public/          Root package
-src/core/            Shared internal helpers
 src/backend/         Database-independent interface (spec only)
 src/backend/sqlite/  Native SQLite driver and selected-package renaming
 src/backend/mysql/   Native MySQL driver, C ABI adapter and selected renaming

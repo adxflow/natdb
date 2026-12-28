@@ -1,3 +1,4 @@
+with Ada.Exceptions; use Ada.Exceptions;
 with Ada.Calendar;
 with Ada.Calendar.Formatting;
 with Ada.Streams;
@@ -192,6 +193,46 @@ procedure Test_Mock is
       Connection.Close;
    end Exercise;
 
+   procedure Test_SQL_Validation is
+      F : Mock_Type;
+      procedure Reject_SQL (SQL, Message : String) is
+      begin
+         begin
+            F.Expect (SQL);
+            raise Program_Error with "Expect accepted invalid SQL";
+         exception
+            when E : Statement_Error =>
+               Check (Exception_Message (E) = Message, "Expect SQL validation");
+         end;
+         begin
+            F.Execute (SQL);
+            raise Program_Error with "Execute accepted invalid SQL";
+         exception
+            when E : Statement_Error =>
+               Check (Exception_Message (E) = Message, "Execute SQL validation");
+         end;
+         begin
+            declare
+               S : Statement_Type'Class := F.Prepare (SQL);
+            begin
+               S.Close;
+               raise Program_Error with "Prepare accepted invalid SQL";
+            end;
+         exception
+            when E : Statement_Error =>
+               Check (Exception_Message (E) = Message, "Prepare SQL validation");
+         end;
+      end Reject_SQL;
+   begin
+      F.Expect ("SELECT 1");
+      F.Open;
+      Reject_SQL ("", "Empty SQL statement");
+      Reject_SQL ("SELECT 1" & ASCII.NUL & "invalid", "NUL in SQL statement");
+      F.Execute ("SELECT 1");
+      F.Close;
+      F.Verify;
+   end Test_SQL_Validation;
+
    procedure Test_Faults is
       F : Mock_Type;
    begin
@@ -340,6 +381,7 @@ begin
    DB.Expect ("DROP TABLE items");
    Exercise (DB);
    DB.Verify;
+   Test_SQL_Validation;
    Test_Faults;
    Test_Unfulfilled;
    declare
