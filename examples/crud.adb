@@ -1,17 +1,18 @@
 with Ada.Text_IO; use Ada.Text_IO;
 with NATDB.Backend; use NATDB.Backend;
-with NATDB.Backend.SQLite;
+with NATDB.Backend.Selected;
 
 procedure CRUD is
-   DB : SQLite.SQLite_Type;
+   DB : Selected.Database_Type;
    Id : Integer_Type;
 begin
    DB.Open;
-   DB.Execute ("CREATE TABLE contacts (id INTEGER PRIMARY KEY, name TEXT NOT NULL)");
+   DB.Execute ("CREATE TABLE natdb_contacts "
+               & "(id INTEGER PRIMARY KEY, name VARCHAR(100) NOT NULL)");
 
    declare
       Stmt : Statement_Type'Class :=
-        DB.Prepare ("INSERT INTO contacts VALUES (?, ?)");
+        DB.Prepare ("INSERT INTO natdb_contacts (id, name) VALUES (?, ?)");
    begin
       Stmt.Set (1, Integer_Type'(1));
       Stmt.Set (2, "Ada Lovelace");
@@ -20,7 +21,7 @@ begin
 
    declare
       Stmt : Statement_Type'Class :=
-        DB.Prepare ("UPDATE contacts SET name = ? WHERE id = ?");
+        DB.Prepare ("UPDATE natdb_contacts SET name = ? WHERE id = ?");
    begin
       Stmt.Set (1, "Ada");
       Stmt.Set (2, Integer_Type'(1));
@@ -30,7 +31,7 @@ begin
 
    declare
       Stmt : Statement_Type'Class :=
-        DB.Prepare ("SELECT id, name FROM contacts ORDER BY id");
+        DB.Prepare ("SELECT id, name FROM natdb_contacts ORDER BY id");
    begin
       Stmt.Execute;
       while Stmt.Next loop
@@ -41,10 +42,12 @@ begin
 
    declare
       Stmt : Statement_Type'Class :=
-        DB.Prepare ("DELETE FROM contacts WHERE id = ?");
+        DB.Prepare ("DELETE FROM natdb_contacts WHERE id = ?");
    begin
       Stmt.Set (1, Integer_Type'(1));
       Stmt.Execute;
    end;
+
+   DB.Execute ("DROP TABLE natdb_contacts");
    DB.Close;
 end CRUD;

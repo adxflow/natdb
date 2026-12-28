@@ -12,6 +12,12 @@ Initial development milestone: 0.1.0, SQLite backend.
   Do not introduce Big_Integer decimal wrappers, custom date/time records,
   type enumerations, variant records or public Generics without agreement.
 - Keep native C imports in concrete backend bodies.
+- Select the backend at compile time via NATDB_BACKEND in natdb.gpr. Each
+  driver provides a spec-only NATDB.Backend.Selected package renaming, a
+  Database_Type and a default Open. No runtime backend selection.
+- Examples and shared tests use Selected.Database_Type and elementary,
+  portable SQL with positional ? parameters; native regression tests may
+  reference a specific driver.
 - Keep natdb-backend.ads spec-only. Prepare returns Statement_Type'Class via
   build-in-place. Concrete statements are limited controlled objects; their
   finalization closes native resources. Close remains optional early cleanup.

@@ -14,6 +14,30 @@
   Ada types directly; SQL NULL is Set_Null/Is_Null, not an additional type.
 - No universal SQL dialect, schema generator or additional type enum.
 
+## Compile-time backend selection
+
+The `NATDB_BACKEND` GPR scenario variable selects the concrete driver's source
+directory, native regression tests and linker settings. Its object directory
+is backend-specific.
+Each backend directory provides a spec-only `NATDB.Backend.Selected` library
+package renaming of its concrete native package. For example, the SQLite
+selection renames `NATDB.Backend.SQLite`. The renaming makes the driver's
+`Database_Type` and parameterless/default `Open` available under the same
+names without a wrapper, registry, runtime backend identifier or factory.
+
+Examples and shared conformance tests depend on `NATDB.Backend` and
+`NATDB.Backend.Selected` only. Drivers may offer additional connection
+configuration; backend selection itself never depends on runtime configuration.
+SQLite currently uses its existing default in-memory connection. Server
+drivers will need an appropriate default connection configuration when added.
+
+The examples use a portable subset of SQL (basic CREATE/DROP TABLE,
+INSERT/UPDATE/DELETE/SELECT, INTEGER, VARCHAR, and explicitly bound
+positional `?` parameters). The portable placeholder contract uses `?`
+outside quoted strings, identifiers and comments; future drivers with other
+native placeholders must translate them as needed. This is not a full SQL
+dialect translator. Native driver-specific SQL can still be used by callers.
+
 ## Statement lifecycle
 
 Prepare returns `Statement_Type'Class` by value using Ada build-in-place.
@@ -76,9 +100,9 @@ Connection finalization uses sqlite3_close_v2 for safe deferred native
 cleanup, but applications must still end their statement scopes before
 connection scope exit.
 
-SQLite accepts its own native placeholders (examples use ?); other drivers
-must document their supported placeholder syntax until NATDB specifies a
-portable placeholder grammar. SQL syntax and capabilities vary by database.
+SQLite accepts positional ? placeholders natively. Other drivers must adapt
+the agreed portable subset; SQL syntax and additional capabilities may still
+vary by database.
 
 ## Verification
 

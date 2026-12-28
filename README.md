@@ -19,7 +19,8 @@ On Debian/Ubuntu install GNAT, GPRbuild and a modern SQLite development library
 
 ```sh
 sudo apt install gnat gprbuild libsqlite3-dev
-./build-sqlite.sh
+./build.sh -XNATDB_BACKEND=sqlite
+# or ./build-sqlite.sh
 ./tests/run.sh
 ./bin/hello
 ./bin/crud
@@ -28,21 +29,35 @@ sudo apt install gnat gprbuild libsqlite3-dev
 
 The test script runs with assertions both enabled and disabled, like NAT.
 
+The backend is selected **at compile time** by `NATDB_BACKEND` in
+`natdb.gpr`. SQLite is the default and currently the only available backend.
+Each driver provides its own `NATDB.Backend.Selected` library-unit package
+renaming and the common concrete type `Database_Type`. Only the selected
+driver's source directory and linker settings are included. There is no
+runtime driver selection. The examples and `test_database.adb` use the
+same selected package, basic SQL and 1-based positional `?` parameters.
+
+Examples create and drop their own `natdb_...` tables. Run them on a
+disposable database; SQLite opens an in-memory database by default.
+
 ## Example
 
 ```ada
 with Ada.Text_IO; use Ada.Text_IO;
 with NATDB.Backend; use NATDB.Backend;
-with NATDB.Backend.SQLite;
+with NATDB.Backend.Selected;
 
 procedure Example is
-   DB   : SQLite.SQLite_Type;
+   DB : Selected.Database_Type;
 begin
    DB.Open;
+   DB.Execute ("CREATE TABLE natdb_hello (message VARCHAR(100))");
+   DB.Execute ("INSERT INTO natdb_hello (message) VALUES ('Hello NATDB!')");
+
    declare
-      Stmt : Statement_Type'Class := DB.Prepare ("SELECT ?");
+      Stmt : Statement_Type'Class :=
+        DB.Prepare ("SELECT message FROM natdb_hello");
    begin
-      Stmt.Set (1, "Hello NATDB!");
       Stmt.Execute;
 
       while Stmt.Next loop
@@ -50,6 +65,7 @@ begin
       end loop;
    end; -- Automatic statement finalization.
 
+   DB.Execute ("DROP TABLE natdb_hello");
    DB.Close;
 end Example;
 ```
@@ -60,9 +76,10 @@ end Example;
 src/public/          Root package
 src/core/            Shared internal helpers
 src/backend/         Database-independent interface (spec only)
-src/backend/sqlite/  Native SQLite driver (direct C imports)
+src/backend/sqlite/  Native SQLite driver and selected-package renaming
 examples/            Hello, CRUD and transactions
-tests/               Type, CRUD, transaction and lifetime tests
+tests/               Shared database conformance test and test scripts
+tests/sqlite/        SQLite-specific regression tests
 natdb.gpr            GPR project
 build-sqlite.sh      SQLite build
 ```

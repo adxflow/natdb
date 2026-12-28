@@ -19,6 +19,9 @@ package NATDB.Backend.SQLite is
    overriding procedure Commit (DB : in out SQLite_Type);
    overriding procedure Rollback (DB : in out SQLite_Type);
 
+   -- Common concrete type name exposed by each selected backend.
+   subtype Database_Type is SQLite_Type;
+
 private
 
    type SQLite_Type is new Ada.Finalization.Limited_Controlled

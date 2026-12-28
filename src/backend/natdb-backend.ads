@@ -34,6 +34,7 @@ package NATDB.Backend is
    procedure Execute
      (DB : in out Connection_Type; SQL : String) is abstract;
 
+   -- Portable prepared SQL uses positional ? parameters outside quotes/comments.
    -- Returns a statement built in place. The concrete driver must finalize
    -- its native resources automatically; the connection must outlive it.
    function Prepare
