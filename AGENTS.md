@@ -145,3 +145,8 @@ examples passed. No compiler warnings or test failures were reported.
 SQLite (six tests and three examples) and Mock (its own regression suite)
 also passed locally in both assertion modes after Memory integration. The
 MySQL and Oracle servers were not rerun in this local environment.
+
+User-provided Linux GNAT/GPRbuild output for commit `891c533` confirms all
+four Memory tests and three examples passed in both assertion modes on
+2026-12-28. This compiler reported an unused Stream_Element_Offset use-type
+clause; the redundant clause was removed without changing behavior.

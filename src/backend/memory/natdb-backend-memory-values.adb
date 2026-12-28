@@ -4,7 +4,6 @@ with Ada.Streams;
 package body NATDB.Backend.Memory.Values is
    use type Ada.Calendar.Time;
    use type Ada.Streams.Stream_Element;
-   use type Ada.Streams.Stream_Element_Offset;
 
    function Make (Item : Integer_Type) return Value_Type is
      ((Kind => Integer_Kind, I => Item));
