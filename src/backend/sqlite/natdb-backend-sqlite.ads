@@ -6,8 +6,9 @@ package NATDB.Backend.SQLite is
    type SQLite_Type is new Ada.Finalization.Limited_Controlled
      and Connection_Type with private;
 
+   overriding procedure Open (DB : in out SQLite_Type);
    procedure Open
-     (DB : in out SQLite_Type; Filename : String := ":memory:");
+     (DB : in out SQLite_Type; Filename : String);
 
    overriding function Is_Open
      (DB : SQLite_Type) return Boolean;

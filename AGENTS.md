@@ -16,7 +16,9 @@ Initial development milestone: 0.1.0, verified SQLite reference backend; MySQL b
   (e.g. MYSQL_BIND); never expose that adapter through the common API.
 - Select the backend at compile time via NATDB_BACKEND in natdb.gpr. Each
   driver provides a spec-only NATDB.Backend.Selected package renaming, a
-  Database_Type and a default Open. No runtime backend selection.
+  Database_Type and an overriding parameterless Open. Test the abstract
+  Open/Is_Open/Close lifecycle with class-wide dispatch. Explicit opening
+  options remain backend-specific. No runtime backend selection.
 - Examples and shared tests use Selected.Database_Type and elementary,
   portable SQL with positional ? parameters; native regression tests may
   reference a specific driver. Use a test-only backend-specific schema
@@ -68,3 +70,10 @@ numeric parameters, empty binary vs NULL, metadata and connection-failure
 cleanup. Shell syntax checks passed. GNAT/GPRbuild, the Oracle MySQL client
 library and a running MySQL/MariaDB server were unavailable here, so the
 MySQL Ada build and the complete server-backed suite remain pending.
+
+The common connection lifecycle now includes the abstract parameterless
+`Open`, `Is_Open` and `Close`. Driver-specific explicit Open overloads
+remain available. The shared `test_database` exercises Open/Close through
+`Connection_Type'Class`, a duplicate open, idempotent close and reopening.
+Compilation and execution of this lifecycle extension are pending because
+GNAT/GPRbuild are unavailable in the editing environment.

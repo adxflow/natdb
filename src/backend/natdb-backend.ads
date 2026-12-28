@@ -25,6 +25,10 @@ package NATDB.Backend is
 
    -- Connection
 
+   -- Open uses the selected backend's default connection configuration.
+   procedure Open
+     (DB : in out Connection_Type) is abstract;
+
    function Is_Open
      (DB : Connection_Type) return Boolean is abstract;
 

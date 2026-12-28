@@ -8,8 +8,12 @@
   the concrete backend body; no C types in the common API.
 - Connection and statement are independent objects. A connection can prepare
   multiple statements; do not share handles across tasks without synchronization.
-- The concrete driver owns opening parameters, since filename, host, user,
-  authentication and connection properties vary.
+- The abstract connection contract includes Open, Is_Open and Close. The
+  parameterless Open uses the selected backend's default configuration; the
+  concrete driver owns explicit opening parameters, since filename, host,
+  authentication and connection properties vary. Open on an already-open
+  connection raises Connection_Error and preserves the existing connection.
+  Close is idempotent when already closed.
 - Parameters and result columns are 1-based. Overloaded Set/Get use the native
   Ada types directly; SQL NULL is Set_Null/Is_Null, not an additional type.
 - No universal SQL dialect, schema generator or additional type enum.
@@ -177,3 +181,10 @@ numeric parameters, empty binary vs NULL, metadata and connection-failure
 cleanup. Shell syntax checks passed. GNAT/GPRbuild, the Oracle MySQL client
 library and a running MySQL/MariaDB server were unavailable here, so the
 MySQL Ada build and the complete server-backed suite remain pending.
+
+The common connection lifecycle now includes the abstract parameterless
+`Open`, `Is_Open` and `Close`. Driver-specific explicit Open overloads
+remain available. The shared `test_database` exercises Open/Close through
+`Connection_Type'Class`, a duplicate open, idempotent close and reopening.
+Compilation and execution of this lifecycle extension are pending because
+GNAT/GPRbuild are unavailable in the editing environment.

@@ -7,7 +7,7 @@ package NATDB.Backend.MySQL is
      and Connection_Type with private;
 
    -- Parameterless Open uses NATDB_MYSQL_* environment variables.
-   procedure Open (DB : in out MySQL_Type);
+   overriding procedure Open (DB : in out MySQL_Type);
    procedure Open
      (DB : in out MySQL_Type;
       Host, User, Password, Database : String;

@@ -193,7 +193,12 @@ package body NATDB.Backend.SQLite is
    overriding function Is_Open (DB : SQLite_Type) return Boolean is
      (DB.Handle /= Null_Address);
 
-   procedure Open (DB : in out SQLite_Type; Filename : String := ":memory:") is
+   overriding procedure Open (DB : in out SQLite_Type) is
+   begin
+      DB.Open (Filename => ":memory:");
+   end Open;
+
+   procedure Open (DB : in out SQLite_Type; Filename : String) is
       Buffer : aliased constant C.char_array := C.To_C (Filename);
       Handle : aliased System.Address := Null_Address;
       Code : C.int;

@@ -14,6 +14,16 @@ procedure Test_Database is
 
    procedure Exercise (Connection : in out Connection_Type'Class) is
    begin
+      Check (not Connection.Is_Open, "initially closed");
+      Connection.Open;
+      Check (Connection.Is_Open, "class-wide Open");
+      begin
+         Connection.Open;
+         raise Program_Error with "duplicate Open accepted";
+      exception
+         when Connection_Error => null;
+      end;
+      Check (Connection.Is_Open, "failed Open must preserve connection");
       Connection.Execute ("CREATE TABLE natdb_test (id INTEGER, name VARCHAR(100))");
       declare
          Stmt : Statement_Type'Class :=
@@ -36,10 +46,15 @@ procedure Test_Database is
          Check (not Stmt.Next, "selected-driver result end");
       end;
       Connection.Execute ("DROP TABLE natdb_test");
+      Connection.Close;
+      Check (not Connection.Is_Open, "class-wide Close");
+      Connection.Close;
+      Connection.Open;
+      Check (Connection.Is_Open, "class-wide reopen");
+      Connection.Close;
+      Check (not Connection.Is_Open, "class-wide final Close");
    end Exercise;
 begin
-   DB.Open;
    Exercise (DB);
-   DB.Close;
    Put_Line ("Selected database conformance test passed");
 end Test_Database;

@@ -38,6 +38,8 @@ renaming and the common concrete type `Database_Type`. Only the selected
 driver's source directory and linker settings are included. There is no
 runtime driver selection. The examples and `test_database.adb` use the
 same selected package, basic SQL and 1-based positional `?` parameters.
+The common connection lifecycle (`Open`, `Is_Open`, `Close`) also dispatches
+through `Connection_Type'Class`; explicit connection options remain native.
 
 Examples create and drop their own `natdb_...` tables. Run them on a
 disposable database; SQLite opens an in-memory database by default.
@@ -160,3 +162,10 @@ numeric parameters, empty binary vs NULL, metadata and connection-failure
 cleanup. Shell syntax checks passed. GNAT/GPRbuild, the Oracle MySQL client
 library and a running MySQL/MariaDB server were unavailable here, so the
 MySQL Ada build and the complete server-backed suite remain pending.
+
+The common connection lifecycle now includes the abstract parameterless
+`Open`, `Is_Open` and `Close`. Driver-specific explicit Open overloads
+remain available. The shared `test_database` exercises Open/Close through
+`Connection_Type'Class`, a duplicate open, idempotent close and reopening.
+Compilation and execution of this lifecycle extension are pending because
+GNAT/GPRbuild are unavailable in the editing environment.

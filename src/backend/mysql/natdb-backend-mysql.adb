@@ -239,7 +239,7 @@ package body NATDB.Backend.MySQL is
       DB.In_Transaction := False;
    end Open;
 
-   procedure Open (DB : in out MySQL_Type) is
+   overriding procedure Open (DB : in out MySQL_Type) is
       Port : Positive;
    begin
       begin
