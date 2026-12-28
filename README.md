@@ -408,3 +408,10 @@ Connector/C 3.4.10 passed their full suites in both assertion modes.
 The Oracle C marker test passed; the Oracle database server suite was not
 rerun locally. No build warnings or test failures were reported in these
 successful runs.
+
+After removal of the shared Core package (`4eed90c`), SQLite, Memory
+(including persistence), Mock and MySQL/MariaDB passed the full regression
+suites locally in both assertion modes. The user also confirmed a successful
+full Oracle test run on their own system on 2026-12-28. This completes the
+five-backend regression check for the Core removal; the Oracle server result
+is user-reported. Oracle MySQL remains separately unverified.

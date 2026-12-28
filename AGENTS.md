@@ -188,3 +188,9 @@ Mock and MySQL/MariaDB 11.8.9 suites in both assertion modes, including
 the new regressions. The Oracle Ada backend body and shared conformance
 test compiled in both assertion modes, and the Oracle C marker test passed.
 The OCI adapter and Oracle server suite were not rerun in this environment.
+
+The user subsequently reported on 2026-12-28 that the full local Oracle
+test suite also passed after pulling the Core removal (`4eed90c`). The Oracle
+server result is user-confirmed; no fresh Oracle server log was supplied.
+All five NATDB backends have therefore passed the regression suites after
+this change (MySQL verified against MariaDB).
