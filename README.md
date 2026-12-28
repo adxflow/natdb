@@ -88,4 +88,6 @@ Statements use Ada limited class-wide return objects (build-in-place); no
 statement access types or manual disposal are required.
 
 See [DESIGN.md](DESIGN.md) for the execution, ownership and type contracts.
-Compilation and test execution are pending on a GNAT/GPRbuild environment.
+SQLite 0.1.0 was verified on the user's Linux environment at `66b3011`:
+all four automated tests and three examples passed in both assertion modes.
+Other backends and platforms remain unverified.

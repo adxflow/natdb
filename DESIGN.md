@@ -106,7 +106,9 @@ vary by database.
 
 ## Verification
 
-The SQLite driver, examples and tests exercise class-wide build-in-place
-returns, scope and exception finalization, and failed construction. A GNAT
-build and execution of both assertion modes are required before marking
-0.1.0 verified.
+User-provided Linux test output on 2026-12-28 confirms that commit `66b3011`
+compiled, bound and linked all seven programs and passed all four automated
+tests and all three examples in both assertion modes (enabled and disabled).
+No compiler warnings, errors or test failures appear in the supplied output.
+The SQLite backend and shared build-in-place conformance tests for 0.1.0 are
+verified by this run; other database backends and platforms remain unverified.
