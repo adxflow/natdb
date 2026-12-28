@@ -252,21 +252,20 @@ package body NATDB.Backend.SQLite is
    end Finalize;
 
    overriding function Prepare (DB : in out SQLite_Type; SQL : String)
-      return Statement_Access is
+      return Statement_Type'Class is
       Buffer : aliased constant C.char_array := C.To_C (SQL);
       Handle : aliased System.Address := Null_Address;
       Tail : aliased CS.chars_ptr := CS.Null_Ptr;
-      Result : Statement_Access := null;
       Code : C.int;
    begin
       Require_Open (DB);
       NATDB.Core.Check_SQL (SQL);
-      Result := new SQLite_Statement;
-      Code := Native_Prepare (DB.Handle, Buffer'Address, -1,
-                              Handle'Access, Tail'Access);
-      declare
-         S : SQLite_Statement renames SQLite_Statement (Result.all);
-      begin
+
+      -- The actual statement is built in the caller's result object.
+      -- Finalize also runs if initialization of that object fails.
+      return S : SQLite_Statement do
+         Code := Native_Prepare (DB.Handle, Buffer'Address, -1,
+                                 Handle'Access, Tail'Access);
          S.Handle := Handle;
          S.DB_Handle := DB.Handle;
          Check (DB.Handle, Code, "prepare");
@@ -281,26 +280,16 @@ package body NATDB.Backend.SQLite is
             end loop;
          end if;
          S.State := Ready;
-      end;
-      return Result;
-   exception
-      when others =>
-         Release (Result);
-         raise;
+      end return;
    end Prepare;
 
    overriding procedure Execute (DB : in out SQLite_Type; SQL : String) is
-      Stmt : Statement_Access := DB.Prepare (SQL);
+      Stmt : Statement_Type'Class := DB.Prepare (SQL);
    begin
       Stmt.Execute;
       while Stmt.Next loop
          null;
       end loop;
-      Release (Stmt);
-   exception
-      when others =>
-         Release (Stmt);
-         raise;
    end Execute;
 
    overriding procedure Begin_Transaction (DB : in out SQLite_Type) is

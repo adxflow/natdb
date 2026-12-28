@@ -37,23 +37,20 @@ with NATDB.Backend.SQLite;
 
 procedure Example is
    DB   : SQLite.SQLite_Type;
-   Stmt : Statement_Access;
 begin
    DB.Open;
-   Stmt := DB.Prepare ("SELECT ?");
-   Stmt.Set (1, "Hello NATDB!");
-   Stmt.Execute;
+   declare
+      Stmt : Statement_Type'Class := DB.Prepare ("SELECT ?");
+   begin
+      Stmt.Set (1, "Hello NATDB!");
+      Stmt.Execute;
 
-   while Stmt.Next loop
-      Put_Line (Text_Type'(Stmt.Get (1)));
-   end loop;
+      while Stmt.Next loop
+         Put_Line (Text_Type'(Stmt.Get (1)));
+      end loop;
+   end; -- Automatic statement finalization.
 
-   Release (Stmt);
    DB.Close;
-exception
-   when others =>
-      Release (Stmt);
-      raise;
 end Example;
 ```
 
@@ -62,13 +59,16 @@ end Example;
 ```text
 src/public/          Root package
 src/core/            Shared internal helpers
-src/backend/         Database-independent interface and ownership
+src/backend/         Database-independent interface (spec only)
 src/backend/sqlite/  Native SQLite driver (direct C imports)
 examples/            Hello, CRUD and transactions
 tests/               Type, CRUD, transaction and lifetime tests
 natdb.gpr            GPR project
 build-sqlite.sh      SQLite build
 ```
+
+Statements use Ada limited class-wide return objects (build-in-place); no
+statement access types or manual disposal are required.
 
 See [DESIGN.md](DESIGN.md) for the execution, ownership and type contracts.
 Compilation and test execution are pending on a GNAT/GPRbuild environment.

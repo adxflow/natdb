@@ -4,7 +4,6 @@ with NATDB.Backend.SQLite;
 
 procedure Transactions is
    DB : SQLite.SQLite_Type;
-   Stmt : Statement_Access;
 begin
    DB.Open;
    DB.Execute ("CREATE TABLE ledger (entry TEXT)");
@@ -23,15 +22,13 @@ begin
    DB.Execute ("INSERT INTO ledger VALUES ('rolled back')");
    DB.Rollback;
 
-   Stmt := DB.Prepare ("SELECT entry FROM ledger");
-   Stmt.Execute;
-   while Stmt.Next loop
-      Put_Line (Text_Type'(Stmt.Get (1)));
-   end loop;
-   Release (Stmt);
+   declare
+      Stmt : Statement_Type'Class := DB.Prepare ("SELECT entry FROM ledger");
+   begin
+      Stmt.Execute;
+      while Stmt.Next loop
+         Put_Line (Text_Type'(Stmt.Get (1)));
+      end loop;
+   end;
    DB.Close;
-exception
-   when others =>
-      Release (Stmt);
-      raise;
 end Transactions;

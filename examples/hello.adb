@@ -4,20 +4,15 @@ with NATDB.Backend.SQLite;
 
 procedure Hello is
    DB : SQLite.SQLite_Type;
-   Stmt : Statement_Access;
-   Message : Text_Type (1 .. 12);
 begin
    DB.Open;
-   Stmt := DB.Prepare ("SELECT 'Hello NATDB!'");
-   Stmt.Execute;
-   if Stmt.Next then
-      Message := Stmt.Get (1);
-      Put_Line (Message);
-   end if;
-   Release (Stmt);
+   declare
+      Stmt : Statement_Type'Class := DB.Prepare ("SELECT 'Hello NATDB!'");
+   begin
+      Stmt.Execute;
+      if Stmt.Next then
+         Put_Line (Text_Type'(Stmt.Get (1)));
+      end if;
+   end;
    DB.Close;
-exception
-   when others =>
-      Release (Stmt);
-      raise;
 end Hello;

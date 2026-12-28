@@ -12,8 +12,11 @@ Initial development milestone: 0.1.0, SQLite backend.
   Do not introduce Big_Integer decimal wrappers, custom date/time records,
   type enumerations, variant records or public Generics without agreement.
 - Keep native C imports in concrete backend bodies.
-- Release owns disposal of dynamically prepared statements; Close releases
-  native resources. Keep explicit ownership and exception paths tested.
+- Keep natdb-backend.ads spec-only. Prepare returns Statement_Type'Class via
+  build-in-place. Concrete statements are limited controlled objects; their
+  finalization closes native resources. Close remains optional early cleanup.
+  No statement access types, explicit disposal or unchecked deallocation.
+  Test normal scope exit, exception unwinding and failed construction.
 - Do not silently lose exact decimal values or conflate NULL and empty values.
 - Preserve the documented lifecycle, type and transaction contracts in DESIGN.md.
 - Add a small backend-independent example and regression tests for new behavior.

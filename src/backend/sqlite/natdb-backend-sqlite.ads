@@ -14,7 +14,7 @@ package NATDB.Backend.SQLite is
    overriding procedure Close (DB : in out SQLite_Type);
    overriding procedure Execute (DB : in out SQLite_Type; SQL : String);
    overriding function Prepare
-     (DB : in out SQLite_Type; SQL : String) return Statement_Access;
+     (DB : in out SQLite_Type; SQL : String) return Statement_Type'Class;
    overriding procedure Begin_Transaction (DB : in out SQLite_Type);
    overriding procedure Commit (DB : in out SQLite_Type);
    overriding procedure Rollback (DB : in out SQLite_Type);

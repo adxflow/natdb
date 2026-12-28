@@ -22,7 +22,6 @@ package NATDB.Backend is
    type Statement_Type  is limited interface;
 
    type Connection_Access is access all Connection_Type'Class;
-   type Statement_Access  is access all Statement_Type'Class;
 
    -- Connection
 
@@ -35,11 +34,11 @@ package NATDB.Backend is
    procedure Execute
      (DB : in out Connection_Type; SQL : String) is abstract;
 
-   -- Returns a newly allocated statement owned by the caller. Release it
-   -- exactly once before the connection is closed or finalized.
+   -- Returns a statement built in place. The concrete driver must finalize
+   -- its native resources automatically; the connection must outlive it.
    function Prepare
      (DB : in out Connection_Type; SQL : String)
-      return Statement_Access is abstract;
+      return Statement_Type'Class is abstract;
 
    -- Transactions
 
@@ -65,11 +64,6 @@ package NATDB.Backend is
 
    procedure Close
      (Stmt : in out Statement_Type) is abstract;
-
-   -- Closes the statement, deallocates it and clears the owning access.
-   -- The caller must not keep or use aliases after Release.
-   procedure Release
-     (Stmt : in out Statement_Access);
 
    -- Parameters (1-based; bind before Execute)
 

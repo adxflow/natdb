@@ -16,21 +16,27 @@
 
 ## Statement lifecycle
 
-Prepare returns a newly allocated Statement_Access owned by the caller.
-It must be released exactly once, including on exceptions. Release calls
-Close, frees the Ada object and sets the owning access to null; aliases are
-invalid thereafter. Close releases native statement resources and is
-idempotent. Explicitly close or release all statements before closing a
-connection; a connection must outlive its statements. Connection_Access is
-non-owning unless a concrete backend documents another ownership contract.
+Prepare returns `Statement_Type'Class` by value using Ada build-in-place.
+The concrete driver constructs its limited, controlled statement directly in
+the caller's result object using an extended return statement. No statement
+access type, manual disposal or backend package body is needed. A concrete
+driver must finalize native resources on normal scope exit, unwinding and
+failed statement construction. Finalization must not raise.
+
+Use a separate declaration/block for each prepared statement. A limited
+statement cannot be reassigned; use Reset to execute the same SQL again.
+Close releases native resources early and is idempotent. Scope exit after
+Close is safe. The connection must outlive all its statements; end their
+scopes (or explicitly close them) before closing the connection.
+Connection_Access is non-owning unless a concrete backend documents another
+ownership contract.
 
 Prepare accepts one SQL command. Set all parameters, including explicit NULL,
 before Execute. Execute starts the statement and completes statements with no
 result rows; Next exposes the first and subsequent rows. Get and Is_Null are
 valid only after Next returns True. Next returns False at end, including for
 writes, and remains False until Reset. Reset clears bindings, result state
-and affected-row counts; all parameters must be set again. Close/Release are
-valid after errors. Get rejects NULL and incompatible types. Overloaded
+and affected-row counts; all parameters must be set again. Close is valid after errors; automatic finalization always applies. Get rejects NULL and incompatible types. Overloaded
 numeric literals should be qualified where required by Ada overload rules.
 
 Use Affected_Rows after completion for a single INSERT/UPDATE/DELETE; it
@@ -67,8 +73,8 @@ uses the single Ada.Calendar.Time type; no custom civil-date records.
 SQLite starts transactions with BEGIN and uses foreign keys and a 5-second
 busy timeout. The native close fails while prepared native statements remain.
 Connection finalization uses sqlite3_close_v2 for safe deferred native
-cleanup, but applications must still release statements before connection
-scope exit. No implicit freeing of application-owned access aliases.
+cleanup, but applications must still end their statement scopes before
+connection scope exit.
 
 SQLite accepts its own native placeholders (examples use ?); other drivers
 must document their supported placeholder syntax until NATDB specifies a
@@ -76,5 +82,7 @@ portable placeholder grammar. SQL syntax and capabilities vary by database.
 
 ## Verification
 
-The initial driver, examples and tests are included, but a GNAT build and
-execution of both assertion modes are required before marking 0.1.0 verified.
+The SQLite driver, examples and tests exercise class-wide build-in-place
+returns, scope and exception finalization, and failed construction. A GNAT
+build and execution of both assertion modes are required before marking
+0.1.0 verified.

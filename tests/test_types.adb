@@ -9,7 +9,6 @@ procedure Test_Types is
    use type Ada.Calendar.Time;
    use type Ada.Streams.Stream_Element_Array;
    DB : SQLite.SQLite_Type;
-   Stmt : Statement_Access;
    Stamp : constant Timestamp_Type :=
      Ada.Calendar.Formatting.Time_Of (2026, 12, 28, 12, 34, 56, 0.123456789, Time_Zone => 0);
    Amount : constant Decimal_Type := 1234567890.12345678;
@@ -25,64 +24,69 @@ begin
    DB.Open;
    DB.Execute ("CREATE TABLE types (i INTEGER, r REAL, d TEXT, b INTEGER, "
                & "t TEXT, ts TEXT, bin BLOB, n TEXT, empty_text TEXT, empty_blob BLOB)");
-   Stmt := DB.Prepare ("INSERT INTO types VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-   Stmt.Set (1, Integer_Type'First);
-   Stmt.Set (2, Real_Type'(1.25));
-   Stmt.Set (3, Amount);
-   Stmt.Set (4, True);
-   Stmt.Set (5, Text);
-   Stmt.Set (6, Stamp);
-   Stmt.Set (7, Blob);
-   Stmt.Set_Null (8);
-   Stmt.Set (9, "");
-   Stmt.Set (10, Empty_Blob);
-   Stmt.Execute;
-   Release (Stmt);
-
-   Stmt := DB.Prepare ("SELECT * FROM types");
-   Stmt.Execute;
-   Check (Stmt.Next, "row");
-   Check (Integer_Type'(Stmt.Get (1)) = Integer_Type'First, "integer");
-   Check (Real_Type'(Stmt.Get (2)) = 1.25, "real");
-   Check (Decimal_Type'(Stmt.Get (3)) = Amount, "exact decimal");
-   Check (Boolean'(Stmt.Get (4)), "boolean");
-   Check (Text_Type'(Stmt.Get (5)) = Text, "UTF-8/NUL");
-   Check (Timestamp_Type'(Stmt.Get (6)) = Stamp, "timestamp precision");
-   Check (Binary_Type'(Stmt.Get (7)) = Blob, "binary");
-   Check (Stmt.Is_Null (8), "null");
-   Check (not Stmt.Is_Null (9) and then Text_Type'(Stmt.Get (9)) = "", "empty text");
-   Check (not Stmt.Is_Null (10) and then Binary_Type'(Stmt.Get (10)) = Empty_Blob,
-          "empty blob");
    declare
-      V : Integer_Type;
-      pragma Unreferenced (V);
+      Stmt : Statement_Type'Class :=
+        DB.Prepare ("INSERT INTO types VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
    begin
-      V := Stmt.Get (8);
-      raise Program_Error with "NULL Get must fail";
-   exception
-      when Statement_Error => null;
+      Stmt.Set (1, Integer_Type'First);
+      Stmt.Set (2, Real_Type'(1.25));
+      Stmt.Set (3, Amount);
+      Stmt.Set (4, True);
+      Stmt.Set (5, Text);
+      Stmt.Set (6, Stamp);
+      Stmt.Set (7, Blob);
+      Stmt.Set_Null (8);
+      Stmt.Set (9, "");
+      Stmt.Set (10, Empty_Blob);
+      Stmt.Execute;
    end;
-   Release (Stmt);
 
-   Stmt := DB.Prepare ("SELECT 1.5, '1.000000001'");
-   Stmt.Execute;
-   Check (Stmt.Next, "decimal rejection row");
-   for I in 1 .. 2 loop
+   declare
+      Stmt : Statement_Type'Class :=
+        DB.Prepare ("SELECT * FROM types");
+   begin
+      Stmt.Execute;
+      Check (Stmt.Next, "row");
+      Check (Integer_Type'(Stmt.Get (1)) = Integer_Type'First, "integer");
+      Check (Real_Type'(Stmt.Get (2)) = 1.25, "real");
+      Check (Decimal_Type'(Stmt.Get (3)) = Amount, "exact decimal");
+      Check (Boolean'(Stmt.Get (4)), "boolean");
+      Check (Text_Type'(Stmt.Get (5)) = Text, "UTF-8/NUL");
+      Check (Timestamp_Type'(Stmt.Get (6)) = Stamp, "timestamp precision");
+      Check (Binary_Type'(Stmt.Get (7)) = Blob, "binary");
+      Check (Stmt.Is_Null (8), "null");
+      Check (not Stmt.Is_Null (9) and then Text_Type'(Stmt.Get (9)) = "", "empty text");
+      Check (not Stmt.Is_Null (10) and then Binary_Type'(Stmt.Get (10)) = Empty_Blob,
+             "empty blob");
       declare
-         V : Decimal_Type;
+         V : Integer_Type;
          pragma Unreferenced (V);
       begin
-         V := Stmt.Get (I);
-         raise Program_Error with "inexact decimal accepted";
+         V := Stmt.Get (8);
+         raise Program_Error with "NULL Get must fail";
       exception
          when Statement_Error => null;
       end;
-   end loop;
-   Release (Stmt);
+   end;
+
+   declare
+      Stmt : Statement_Type'Class :=
+        DB.Prepare ("SELECT 1.5, '1.000000001'");
+   begin
+      Stmt.Execute;
+      Check (Stmt.Next, "decimal rejection row");
+      for I in 1 .. 2 loop
+         declare
+            V : Decimal_Type;
+            pragma Unreferenced (V);
+         begin
+            V := Stmt.Get (I);
+            raise Program_Error with "inexact decimal accepted";
+         exception
+            when Statement_Error => null;
+         end;
+      end loop;
+   end;
    DB.Close;
    Put_Line ("SQLite type round-trip tests passed");
-exception
-   when others =>
-      Release (Stmt);
-      raise;
 end Test_Types;
