@@ -1,3 +1,19 @@
+------------------------------------------------------------------------------
+--  NATDB - Native Ada Database Toolkit
+--  Backend: SQLite
+--
+--  NATDB version:       0.1.0 (development)
+--  Native library:      SQLite C library (libsqlite3)
+--  C API version:       SQLite 3.37.0 or later
+--  Linker:              -lsqlite3
+--  Binding:             Direct C imports in natdb-backend-sqlite.adb
+--
+--  SQLite 3.37.0 is the minimum required version for sqlite3_changes64.
+--  The original Linux SQLite tests passed; the exact installed SQLite
+--  library version was not reported. The newer Open extension is pending
+--  a fresh Ada test run.
+------------------------------------------------------------------------------
+
 with Ada.Finalization;
 with System;
 

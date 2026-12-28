@@ -1,3 +1,19 @@
+------------------------------------------------------------------------------
+--  NATDB - Native Ada Database Toolkit
+--  Backend: MySQL
+--
+--  NATDB version:       0.1.0 (development)
+--  Native libraries:    MySQL C client (libmysqlclient) or
+--                       MariaDB Connector/C (libmariadb)
+--  C API target:        MySQL 8.x prepared-statement API
+--  Verified C library: MariaDB Connector/C 3.4.10
+--  Binding:             C imports through natdb_mysql_native.c
+--  Client selection:    build-mysql.sh (pkg-config / client config utility)
+--
+--  The C adapter compiled and linked with MariaDB Connector/C 3.4.10.
+--  Oracle MySQL client compilation and full Ada/server tests are pending.
+------------------------------------------------------------------------------
+
 with Ada.Finalization;
 with System;
 
