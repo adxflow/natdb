@@ -46,7 +46,11 @@ Initial development milestone: 0.1.0, verified SQLite reference, Mock and MySQL 
 - Keep Memory a separate pure Ada SQL engine; follow MEMORY_SQL.md for
   grammar coverage. Its private discriminated values are not a common API.
   Preserve exact decimal storage, typed parameters, atomic writes and
-  transactional rollback including DDL. Keep file persistence in the private
+  transactional rollback including DDL. Prefer scoped Ada container Reference
+  and Constant_Reference accesses to deep copies and raw access types; validate
+  INSERT before append and stage UPDATE/DELETE row vectors before publication.
+  Keep result snapshots detached and never retain a container reference across
+  a structural modification of that container. Keep file persistence in the private
   Persistence child package and all file I/O outside protected actions.
   File-mode Execute buffers in RAM; Commit and explicit Close save dirty
   state. Preserve the previous file and transaction on save failure.
@@ -218,3 +222,25 @@ against SQLite, Memory and MariaDB 11.8.9 in both assertion modes.
 The normal SQLite, Memory, Mock and MySQL/MariaDB suites also passed in
 both modes. The Oracle Ada backend and bulk test compiled in both modes,
 and its C marker test passed; the new Oracle server bulk run is pending.
+
+The Memory container-reference optimization retained the existing vectors,
+native stream format and public backend API. INSERT validates before append,
+non-key UPDATE skips unnecessary uniqueness scans, UPDATE/DELETE stage only
+the target row vector, and SELECT orders indices while materializing owned
+result values. Transaction snapshots and DDL staging remain unchanged.
+The new Memory regressions cover a late DELETE predicate failure, text-key
+collisions and successful key changes, simultaneous assignments, failed
+inserts inside a transaction, rollback and a detached SELECT across DROP.
+GNAT 14.2.0/GPRbuild on Linux x86_64 passed the full Memory suite and
+10,000-row bulk run with assertions both enabled and disabled. The enabled
+run measured INSERT + COMMIT 6.529 s, SELECT + VERIFY 0.107 s,
+UPDATE + COMMIT 0.0122 s, DELETE + COMMIT 0.0122 s, and the 1,000-row
+UPDATE + VERIFY + ROLLBACK 0.0750 s, versus the previous 81.368 s INSERT,
+16.749 s UPDATE and 9.739 s rollback scenario. These are individual local
+debug-build runs, not controlled throughput benchmarks. The prior version's
+persistence writer and new reader, and new writer and prior reader, passed
+the native V1 cross-process checks on the same toolchain. SQLite, Mock and
+MySQL/MariaDB 11.8.9 passed the full normal suites in both assertion modes;
+Oracle Ada code compiled in both modes and its C marker test passed, but the
+Oracle server was not rerun. No persistent primary-key index was introduced;
+individual INSERT key validation is still linear in table size.

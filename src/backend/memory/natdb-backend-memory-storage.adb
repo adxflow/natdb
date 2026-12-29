@@ -5,9 +5,14 @@ package body NATDB.Backend.Memory.Storage is
       return Natural is
    begin
       for J in Tables.First_Index .. Tables.Last_Index loop
-         if Tables.Element (J).Name = Name then
-            return J;
-         end if;
+         declare
+            T : constant Table_Vectors.Constant_Reference_Type :=
+              Tables.Constant_Reference (J);
+         begin
+            if T.Name = Name then
+               return J;
+            end if;
+         end;
       end loop;
       return 0;
    end Find_Table;
@@ -16,9 +21,14 @@ package body NATDB.Backend.Memory.Storage is
       return Positive is
    begin
       for J in Table.Columns.First_Index .. Table.Columns.Last_Index loop
-         if Table.Columns.Element (J).Name = Name then
-            return J;
-         end if;
+         declare
+            C : constant Column_Vectors.Constant_Reference_Type :=
+              Table.Columns.Constant_Reference (J);
+         begin
+            if C.Name = Name then
+               return J;
+            end if;
+         end;
       end loop;
       raise Statement_Error with "Unknown column: " & To_String (Name);
    end Find_Column;
@@ -67,32 +77,67 @@ package body NATDB.Backend.Memory.Storage is
       return V;
    end Checked_Value;
 
-   procedure Validate_Rows (Table : Table_Type; From_Row : Positive := 1) is
-      Key : Natural := 0;
+   function Primary_Key (Columns : Column_Vectors.Vector) return Natural is
    begin
-      for J in Table.Columns.First_Index .. Table.Columns.Last_Index loop
-         if Table.Columns.Element (J).Primary_Key then
-            Key := J;
-            exit;
+      for J in Columns.First_Index .. Columns.Last_Index loop
+         if Columns.Constant_Reference (J).Primary_Key then
+            return J;
          end if;
       end loop;
-      for J in From_Row .. Table.Rows.Last_Index loop
+      return 0;
+   end Primary_Key;
+
+   procedure Validate_Required (Columns : Column_Vectors.Vector; Row : Row_Type) is
+   begin
+      for K in Columns.First_Index .. Columns.Last_Index loop
+         if Columns.Constant_Reference (K).Required
+           and then Row.Constant_Reference (K).Kind = Null_Kind
+         then
+            raise Statement_Error with "NULL in required column";
+         end if;
+      end loop;
+   end Validate_Required;
+
+   procedure Validate_Key
+     (Rows : Row_Vectors.Vector; Key : Positive; Value : Value_Type;
+      Through : Natural) is
+   begin
+      for J in Rows.First_Index .. Through loop
          declare
-            Row : constant Row_Type := Table.Rows.Element (J);
+            R : constant Row_Vectors.Constant_Reference_Type :=
+              Rows.Constant_Reference (J);
+            V : constant Value_Vectors.Constant_Reference_Type :=
+              R.Constant_Reference (Key);
          begin
-            for K in Table.Columns.First_Index .. Table.Columns.Last_Index loop
-               if Table.Columns.Element (K).Required and then Row.Element (K).Kind = Null_Kind then
-                  raise Statement_Error with "NULL in required column";
-               end if;
-            end loop;
+            if Values.Compare_Values (Value, V) = 0 then
+               raise Statement_Error with "Duplicate primary key";
+            end if;
+         end;
+      end loop;
+   end Validate_Key;
+
+   procedure Validate_Insert (Table : Table_Type; Row : Row_Type) is
+      Key : constant Natural := Primary_Key (Table.Columns);
+   begin
+      Validate_Required (Table.Columns, Row);
+      if Key /= 0 then
+         Validate_Key (Table.Rows, Key, Row.Constant_Reference (Key),
+                       Table.Rows.Last_Index);
+      end if;
+   end Validate_Insert;
+
+   procedure Validate_Rows
+     (Columns : Column_Vectors.Vector; Rows : Row_Vectors.Vector) is
+      Key : constant Natural := Primary_Key (Columns);
+   begin
+      for J in Rows.First_Index .. Rows.Last_Index loop
+         declare
+            Row : constant Row_Vectors.Constant_Reference_Type :=
+              Rows.Constant_Reference (J);
+         begin
+            Validate_Required (Columns, Row);
             if Key /= 0 then
-               for K in Table.Rows.First_Index .. J - 1 loop
-                  if Values.Compare_Values (Row.Element (Key),
-                      Table.Rows.Element (K).Element (Key)) = 0
-                  then
-                     raise Statement_Error with "Duplicate primary key";
-                  end if;
-               end loop;
+               Validate_Key (Rows, Key, Row.Constant_Reference (Key), J - 1);
             end if;
          end;
       end loop;

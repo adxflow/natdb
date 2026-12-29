@@ -99,6 +99,63 @@ procedure Test_Memory is
       end;
    end Exercise_Statement;
 
+   procedure Exercise_References is
+   begin
+      DB.Execute ("CREATE TABLE ref_keys (k VARCHAR(20) PRIMARY KEY, "
+                  & "a INTEGER NOT NULL, b INTEGER NOT NULL, flag BOOLEAN)");
+      DB.Execute ("INSERT INTO ref_keys VALUES ('a', 1, 2, TRUE)");
+      DB.Execute ("INSERT INTO ref_keys VALUES ('b', 2, 1, TRUE)");
+
+      -- A later row raises during predicate evaluation; even a matching
+      -- earlier row must survive a failed DELETE.
+      Reject ("DELETE FROM ref_keys WHERE flag = a");
+      Check (Count ("SELECT COUNT(*) FROM ref_keys") = 2,
+             "Failed DELETE changed the live rows");
+
+      DB.Begin_Transaction;
+      DB.Execute ("UPDATE ref_keys SET k = 'c', a = b, b = a WHERE k = 'a'");
+      Reject ("UPDATE ref_keys SET k = 'c', a = 99 WHERE k = 'b'");
+      Reject ("INSERT INTO ref_keys VALUES ('c', 5, 6, FALSE)");
+      Reject ("INSERT INTO ref_keys (k, b) VALUES ('d', 1)");
+      DB.Execute ("INSERT INTO ref_keys VALUES ('d', 3, 4, FALSE)");
+      DB.Commit;
+      Check (Count ("SELECT COUNT(*) FROM ref_keys WHERE k = 'c' AND a = 2 AND b = 1") = 1,
+             "UPDATE did not read original column values");
+      Check (Count ("SELECT COUNT(*) FROM ref_keys WHERE k = 'b' AND a = 2") = 1,
+             "Failed key UPDATE changed a non-key column");
+      Check (Count ("SELECT COUNT(*) FROM ref_keys") = 3,
+             "Failed INSERT or UPDATE affected the transaction");
+
+      DB.Begin_Transaction;
+      DB.Execute ("DELETE FROM ref_keys WHERE k = 'd'");
+      DB.Execute ("UPDATE ref_keys SET a = 99");
+      DB.Rollback;
+      Check (Count ("SELECT COUNT(*) FROM ref_keys WHERE a = 99") = 0,
+             "Rollback lost original values");
+      Check (Count ("SELECT COUNT(*) FROM ref_keys") = 3,
+             "Rollback lost deleted row");
+
+      declare
+         Query : Statement_Type'Class :=
+           DB.Prepare ("SELECT * FROM ref_keys ORDER BY k DESC");
+      begin
+         Query.Execute;
+         -- Result data must not borrow references into the live catalog.
+         DB.Execute ("DROP TABLE ref_keys");
+         Check (Query.Next and then Text_Type'(Query.Get (1)) = "d"
+                and then Integer_Type'(Query.Get (2)) = 3,
+                "Detached SELECT lost first row after DROP");
+         Check (Query.Next and then Text_Type'(Query.Get (1)) = "c"
+                and then Integer_Type'(Query.Get (3)) = 1,
+                "Detached SELECT lost second row after DROP");
+         Check (Query.Next and then Text_Type'(Query.Get (1)) = "b"
+                and then Boolean_Type'(Query.Get (4)),
+                "Detached SELECT lost third row after DROP");
+         Check (not Query.Next, "Detached SELECT extra row");
+      end;
+      Reject ("SELECT * FROM ref_keys");
+   end Exercise_References;
+
    -- This deliberately violates the normal connection-outlives-statement
    -- rule to verify defensive invalidation without a dangling Ada pointer.
    function Orphan return Statement_Type'Class is
@@ -120,6 +177,8 @@ begin
    DB.Execute ("INSERT INTO people (name, id) VALUES ('Nulls', 4)");
    DB.Execute ("INSERT INTO people VALUES (5, 'Bob', 0.00000000, TRUE)");
    Expect_Count ("", 5);
+   Exercise_References;
+   Expect_Count ("", 5); -- Other tables were not affected.
 
    -- SQL three-valued predicates and precedence.
    Expect_Count ("WHERE balance = NULL", 0);

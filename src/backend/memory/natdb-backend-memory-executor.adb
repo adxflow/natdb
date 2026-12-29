@@ -124,15 +124,23 @@ package body NATDB.Backend.Memory.Executor is
          end Assign_Values;
 
          procedure Select_Data is
-            Selected : Row_Vectors.Vector;
-            function Before (L, R : Row_Type) return Boolean is
+            -- Sort row indices rather than copying all source rows.
+            -- Results still own detached values.
+            Selected : Index_Vectors.Vector;
+            function Before (L, R : Positive) return Boolean is
+               Left_Row : constant Row_Vectors.Constant_Reference_Type :=
+                 Table.Rows.Constant_Reference (L);
+               Right_Row : constant Row_Vectors.Constant_Reference_Type :=
+                 Table.Rows.Constant_Reference (R);
                C : Integer;
             begin
                for J in Sort_Columns.First_Index .. Sort_Columns.Last_Index loop
                   declare
                      K : constant Positive := Sort_Columns.Element (J);
-                     A : constant Value_Type := L.Element (K);
-                     B : constant Value_Type := R.Element (K);
+                     A : constant Value_Vectors.Constant_Reference_Type :=
+                       Left_Row.Constant_Reference (K);
+                     B : constant Value_Vectors.Constant_Reference_Type :=
+                       Right_Row.Constant_Reference (K);
                   begin
                      if A.Kind = Null_Kind then
                         C := (if B.Kind = Null_Kind then 0 else 1);
@@ -148,7 +156,7 @@ package body NATDB.Backend.Memory.Executor is
                end loop;
                return False;
             end Before;
-            package Sorting is new Row_Vectors.Generic_Sorting ("<" => Before);
+            package Sorting is new Index_Vectors.Generic_Sorting ("<" => Before);
          begin
             if Cmd.Count_Only then
                Results.Columns.Append (Cmd.Count_Name);
@@ -187,31 +195,98 @@ package body NATDB.Backend.Memory.Executor is
                end;
                return;
             end if;
-            for R of Table.Rows loop
-               if Matches (R) then
-                  Selected.Append (R);
-               end if;
+            for J in Table.Rows.First_Index .. Table.Rows.Last_Index loop
+               declare
+                  R : constant Row_Vectors.Constant_Reference_Type :=
+                    Table.Rows.Constant_Reference (J);
+               begin
+                  if Matches (R) then
+                     Selected.Append (J);
+                  end if;
+               end;
             end loop;
             if not Sort_Columns.Is_Empty then
                Sorting.Sort (Selected);
             end if;
-            for R of Selected loop
+            for J of Selected loop
                declare
-                  Row : Row_Type;
+                  R : constant Row_Vectors.Constant_Reference_Type :=
+                    Table.Rows.Constant_Reference (J);
                begin
                   if Cmd.All_Columns then
-                     Row := R;
+                     if not Cmd.Distinct or else not Results.Rows.Contains (R) then
+                        Results.Rows.Append (R);
+                     end if;
                   else
-                     for P of Cmd.Projections loop
-                        Row.Append (Resolve (P.Expr, R));
-                     end loop;
-                  end if;
-                  if not Cmd.Distinct or else not Results.Rows.Contains (Row) then
-                     Results.Rows.Append (Row);
+                     declare
+                        Row : Row_Type;
+                     begin
+                        for P of Cmd.Projections loop
+                           Row.Append (Resolve (P.Expr, R));
+                        end loop;
+                        if not Cmd.Distinct or else not Results.Rows.Contains (Row) then
+                           Results.Rows.Append (Row);
+                        end if;
+                     end;
                   end if;
                end;
             end loop;
          end Select_Data;
+
+         procedure Update_Data is
+            Candidate : Row_Vectors.Vector := Table.Rows;
+            Key : constant Natural := Primary_Key (Table.Columns);
+            Affected : Natural := 0;
+         begin
+            for J in Table.Rows.First_Index .. Table.Rows.Last_Index loop
+               declare
+                  Original : constant Row_Vectors.Constant_Reference_Type :=
+                    Table.Rows.Constant_Reference (J);
+               begin
+                  if Matches (Original) then
+                     declare
+                        Row : constant Row_Vectors.Reference_Type :=
+                          Candidate.Reference (J);
+                     begin
+                        Assign_Values (Row, Original);
+                        Affected := Affected + 1;
+                     end;
+                  end if;
+               end;
+            end loop;
+            -- Checked_Value validates every assigned column. An unchanged
+            -- primary key cannot introduce a duplicate.
+            if Affected /= 0 then
+               if Key /= 0 and then Targets.Contains (Key) then
+                  Validate_Rows (Table.Columns, Candidate);
+               end if;
+               Table.Rows.Move (Candidate);
+            end if;
+            Results.Affected := Affected;
+         end Update_Data;
+
+         procedure Delete_Data is
+            Candidate : Row_Vectors.Vector;
+            Affected : Natural := 0;
+         begin
+            -- Keep the live rows unchanged until all predicates succeed.
+            for J in Table.Rows.First_Index .. Table.Rows.Last_Index loop
+               declare
+                  R : constant Row_Vectors.Constant_Reference_Type :=
+                    Table.Rows.Constant_Reference (J);
+               begin
+                  if Matches (R) then
+                     Affected := Affected + 1;
+                  else
+                     Candidate.Append (R);
+                  end if;
+               end;
+            end loop;
+            if Affected /= 0 then
+               Table.Rows.Move (Candidate);
+            end if;
+            Results.Affected := Affected;
+         end Delete_Data;
 
       begin
          -- Resolve identifiers even on empty tables and in unused predicate arms.
@@ -237,37 +312,19 @@ package body NATDB.Backend.Memory.Executor is
                      Row.Append (Null_Value);
                   end loop;
                   Assign_Values (Row, Original);
+                  -- Finish every SQL constraint check before appending
+                  -- the complete row to the live table.
+                  Validate_Insert (Table, Row);
                   Table.Rows.Append (Row);
                end;
-               Validate_Rows (Table, Table.Rows.Last_Index);
                Results.Affected := 1;
             when Select_Rows =>
                Select_Data;
             when Update_Rows =>
                Prepare_Targets;
-               for J in Table.Rows.First_Index .. Table.Rows.Last_Index loop
-                  declare
-                     Original : constant Row_Type := Table.Rows.Element (J);
-                  begin
-                     if Matches (Original) then
-                        declare
-                           Row : Row_Type := Original;
-                        begin
-                           Assign_Values (Row, Original);
-                           Table.Rows.Replace_Element (J, Row);
-                        end;
-                        Results.Affected := Results.Affected + 1;
-                     end if;
-                  end;
-               end loop;
-               Validate_Rows (Table);
+               Update_Data;
             when Delete_Rows =>
-               for J in reverse Table.Rows.First_Index .. Table.Rows.Last_Index loop
-                  if Matches (Table.Rows.Element (J)) then
-                     Table.Rows.Delete (J);
-                     Results.Affected := Results.Affected + 1;
-                  end if;
-               end loop;
+               Delete_Data;
             when others =>
                raise Program_Error with "Unexpected row command";
          end case;
@@ -286,33 +343,29 @@ package body NATDB.Backend.Memory.Executor is
       if Cmd.Kind /= Create_Table and then Table_Index = 0 then
          raise Statement_Error with "Unknown table: " & To_String (Cmd.Table_Name);
       end if;
-      if Cmd.Kind = Select_Rows then
-         -- Table is a detached copy; all query results own their data.
-         declare
-            T : Table_Type := Tables.Element (Table_Index);
-         begin
-            Apply (T);
-         end;
-      else
-         -- The original remains intact on any failure, including a failed
-         -- update of a later row. Publish only by moving a complete candidate.
-         declare
-            Candidate : Table_Vectors.Vector := Tables;
-         begin
-            case Cmd.Kind is
-               when Create_Table => Create (Candidate, Cmd);
-               when Drop_Table => Candidate.Delete (Table_Index);
-               when others =>
-                  declare
-                     T : Table_Type := Candidate.Element (Table_Index);
-                  begin
-                     Apply (T);
-                     Candidate.Replace_Element (Table_Index, T);
-                  end;
-            end case;
-            Tables.Move (Candidate);
-         end;
-      end if;
+      case Cmd.Kind is
+         when Create_Table | Drop_Table =>
+            -- DDL is infrequent; stage the whole catalog as before.
+            declare
+               Candidate : Table_Vectors.Vector := Tables;
+            begin
+               if Cmd.Kind = Create_Table then
+                  Create (Candidate, Cmd);
+               else
+                  Candidate.Delete (Table_Index);
+               end if;
+               Tables.Move (Candidate);
+            end;
+         when others =>
+            -- Scoped reference: no table or unrelated database copies.
+            -- No row reference survives a structural change of its vector.
+            declare
+               T : constant Table_Vectors.Reference_Type :=
+                 Tables.Reference (Table_Index);
+            begin
+               Apply (T);
+            end;
+      end case;
    exception
       when Constraint_Error =>
          raise Statement_Error with "SQL value, size or index outside supported range";

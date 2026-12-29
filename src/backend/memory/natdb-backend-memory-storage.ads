@@ -5,5 +5,8 @@ private package NATDB.Backend.Memory.Storage is
       return Positive;
    procedure Create (Tables : in out Table_Vectors.Vector; Cmd : Command_Type);
    function Checked_Value (Column : Column_Type; Item : Value_Type) return Value_Type;
-   procedure Validate_Rows (Table : Table_Type; From_Row : Positive := 1);
+   function Primary_Key (Columns : Column_Vectors.Vector) return Natural;
+   procedure Validate_Insert (Table : Table_Type; Row : Row_Type);
+   procedure Validate_Rows
+     (Columns : Column_Vectors.Vector; Rows : Row_Vectors.Vector);
 end NATDB.Backend.Memory.Storage;

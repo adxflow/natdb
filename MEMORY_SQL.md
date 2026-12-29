@@ -80,14 +80,17 @@ values. Parameterless Open creates an independent empty database. A protected
 connection-state map uses non-reused identifiers rather than pointers to
 connection objects; finalization invalidates surviving statements.
 
-Rows, tables and results use Ada standard-library containers. Writes are
-evaluated against a candidate copy and published only after success;
-transactions use an independent snapshot including table definitions.
-SELECT materializes detached results. This favors simplicity and atomicity
-over scale: scans are linear, key validation for a multi-row update and
-DISTINCT may be quadratic, and writes copy the database. The shared protected
-map serializes execution; concurrent use of the same statement is not
-supported. No external database or C code is required. File access is
+Rows, tables and results use Ada standard-library containers. Scoped
+Reference and Constant_Reference accesses avoid copying entire tables and
+rows during lookup and comparison. INSERT validates a new row before
+appending it. UPDATE and DELETE stage only the affected table's row vector
+and publish on success; DDL stages the catalog. Transactions use an
+independent snapshot including table definitions. SELECT sorts row indices
+and materializes detached results. Scans are linear, primary-key validation
+on INSERT is linear in existing rows (no index yet), and key-changing
+multi-row UPDATE and DISTINCT may be quadratic. Non-key updates do not
+recheck uniqueness. The shared protected map serializes execution;
+concurrent use of the same statement is not supported. No external database or C code is required. File access is
 optional and occurs only on opening a file-backed database, Commit or Close.
 
 ## Minimal file persistence (V1)

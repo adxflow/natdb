@@ -63,7 +63,8 @@ package body NATDB.Backend.Memory.Persistence is
    begin
       for J in Tables.First_Index .. Tables.Last_Index loop
          declare
-            T : constant Table_Type := Tables.Element (J);
+            T : constant Table_Vectors.Constant_Reference_Type :=
+              Tables.Constant_Reference (J);
             Keys : Natural := 0;
          begin
             if Length (T.Name) = 0 or else T.Columns.Is_Empty
@@ -73,7 +74,8 @@ package body NATDB.Backend.Memory.Persistence is
             end if;
             for K in T.Columns.First_Index .. T.Columns.Last_Index loop
                declare
-                  C : constant Column_Type := T.Columns.Element (K);
+                  C : constant Column_Vectors.Constant_Reference_Type :=
+                    T.Columns.Constant_Reference (K);
                begin
                   if Length (C.Name) = 0 or else Storage.Find_Column (T, C.Name) /= K then
                      raise Database_Error with "Invalid or duplicate column";
@@ -95,8 +97,10 @@ package body NATDB.Backend.Memory.Persistence is
                end if;
                for K in R.First_Index .. R.Last_Index loop
                   declare
-                     C : constant Column_Type := T.Columns.Element (K);
-                     V : constant Value_Type := R.Element (K);
+                     C : constant Column_Vectors.Constant_Reference_Type :=
+                       T.Columns.Constant_Reference (K);
+                     V : constant Value_Vectors.Constant_Reference_Type :=
+                       R.Constant_Reference (K);
                   begin
                      if V.Kind = Null_Kind then
                         if C.Required then
@@ -117,7 +121,7 @@ package body NATDB.Backend.Memory.Persistence is
                   end;
                end loop;
             end loop;
-            Storage.Validate_Rows (T);
+            Storage.Validate_Rows (T.Columns, T.Rows);
          end;
       end loop;
    end Validate;

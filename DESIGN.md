@@ -301,10 +301,17 @@ across later writes by other statements on the open connection.
 
 A protected map owns connection state, addressed through stable IDs.
 No statement or connection access value is required; explicit Close rejects
-live statements, and finalization invalidates them safely. Write commands
-use a complete candidate database and publish it only on success. Begin
-takes a separate snapshot and saves the dirty flag; Rollback restores both,
-including DDL. Nested transactions are rejected. Parameterless Open keeps
+live statements, and finalization invalidates them safely. Scoped Ada
+container references avoid copying entire tables during lookup, selection
+and primary-key checks. INSERT constructs and validates its complete row
+before appending it to the live vector; UPDATE modifies a candidate vector
+of just the target table's rows, and DELETE builds a candidate of survivors.
+They publish by moving the candidate only after all checks succeed. UPDATE
+does not revalidate unchanged primary keys. DDL continues to stage a
+complete catalog. Begin takes a separate snapshot and saves the dirty flag;
+Rollback restores both, including DDL. SELECT sorts row indices and
+materializes owned result values, never returning references into live
+tables. Nested transactions are rejected. Parameterless Open keeps
 a private transient database. The concrete Open(Filename) overload adds
 optional snapshot persistence without changing the common interface.
 

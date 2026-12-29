@@ -288,8 +288,10 @@ for write phases, and row iteration and value verification for read phases.
 The rollback phase includes its update and verification before rollback.
 The timings are diagnostic, not pass/fail performance thresholds or comparable
 storage benchmarks (Memory and default SQLite are RAM-only; server settings
-and client round trips vary). The current Memory engine copies its table
-data for atomic writes and may take considerably longer at larger row counts.
+and client round trips vary). Memory now uses scoped container references
+and validates INSERT before appending. UPDATE and DELETE stage only the
+target row vector. Primary-key lookup is still linear, so a sequence of
+inserts with a primary key may take considerably longer at larger row counts.
 
 An optional row count of at least 20 scales the same workload:
 

@@ -464,7 +464,12 @@ package body NATDB.Backend.Memory is
       elsif Column > Natural (Stmt.Results.Columns.Length) then
          raise Statement_Error with "Column index out of range";
       end if;
-      return Stmt.Results.Rows.Element (Stmt.Row).Element (Column);
+      declare
+         Row : constant Row_Vectors.Constant_Reference_Type :=
+           Stmt.Results.Rows.Constant_Reference (Stmt.Row);
+      begin
+         return Row.Element (Column);
+      end;
    end Cell;
 
    overriding procedure Set
