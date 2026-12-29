@@ -6,13 +6,12 @@ with Ada.Streams;
 with Interfaces;
 with Interfaces.C;
 with Interfaces.C.Strings;
-with System.Storage_Elements;
+with NATDB.Backend.SQLite.Native;
 
 package body NATDB.Backend.SQLite is
 
    package C renames Interfaces.C;
    package CS renames Interfaces.C.Strings;
-   package SSE renames System.Storage_Elements;
    package F renames Ada.Calendar.Formatting;
 
    use type C.int;
@@ -21,104 +20,14 @@ package body NATDB.Backend.SQLite is
    use type Interfaces.Integer_64;
    use type Ada.Calendar.Time;
 
-   OK : constant C.int := 0;
-   Row_Code : constant C.int := 100;
-   Done_Code : constant C.int := 101;
-   Int_Code : constant C.int := 1;
-   Float_Code : constant C.int := 2;
-   Text_Code : constant C.int := 3;
-   Blob_Code : constant C.int := 4;
-   Null_Code : constant C.int := 5;
    Null_Address : constant System.Address := System.Null_Address;
-   Transient : constant System.Address :=
-     SSE.To_Address (SSE.Integer_Address'Last);
-
-   function Native_Open
-     (Filename : System.Address; DB : access System.Address;
-      Flags : C.int; VFS : System.Address) return C.int
-     with Import, Convention => C, External_Name => "sqlite3_open_v2";
-   function Native_Close (DB : System.Address) return C.int
-     with Import, Convention => C, External_Name => "sqlite3_close";
-   function Native_Close_V2 (DB : System.Address) return C.int
-     with Import, Convention => C, External_Name => "sqlite3_close_v2";
-   function Native_Error (DB : System.Address) return CS.chars_ptr
-     with Import, Convention => C, External_Name => "sqlite3_errmsg";
-   function Native_Timeout (DB : System.Address; MS : C.int) return C.int
-     with Import, Convention => C, External_Name => "sqlite3_busy_timeout";
-   function Native_Prepare
-     (DB, SQL : System.Address; Length : C.int;
-      Stmt : access System.Address; Tail : access CS.chars_ptr) return C.int
-     with Import, Convention => C, External_Name => "sqlite3_prepare_v2";
-   function Native_Finalize (Stmt : System.Address) return C.int
-     with Import, Convention => C, External_Name => "sqlite3_finalize";
-   function Native_Reset (Stmt : System.Address) return C.int
-     with Import, Convention => C, External_Name => "sqlite3_reset";
-   function Native_Clear (Stmt : System.Address) return C.int
-     with Import, Convention => C, External_Name => "sqlite3_clear_bindings";
-   function Native_Parameter_Count (Stmt : System.Address) return C.int
-     with Import, Convention => C, External_Name => "sqlite3_bind_parameter_count";
-   function Native_Bind_Int
-     (Stmt : System.Address; Index : C.int; Value : Interfaces.Integer_64)
-      return C.int
-     with Import, Convention => C, External_Name => "sqlite3_bind_int64";
-   function Native_Bind_Real
-     (Stmt : System.Address; Index : C.int; Value : C.double) return C.int
-     with Import, Convention => C, External_Name => "sqlite3_bind_double";
-   function Native_Bind_Text
-     (Stmt : System.Address; Index : C.int; Value : System.Address;
-      Length : C.int; Destructor : System.Address) return C.int
-     with Import, Convention => C, External_Name => "sqlite3_bind_text";
-   function Native_Bind_Blob
-     (Stmt : System.Address; Index : C.int; Value : System.Address;
-      Length : C.int; Destructor : System.Address) return C.int
-     with Import, Convention => C, External_Name => "sqlite3_bind_blob";
-   function Native_Bind_Zero_Blob
-     (Stmt : System.Address; Index, Length : C.int) return C.int
-     with Import, Convention => C, External_Name => "sqlite3_bind_zeroblob";
-   function Native_Bind_Null (Stmt : System.Address; Index : C.int) return C.int
-     with Import, Convention => C, External_Name => "sqlite3_bind_null";
-   function Native_Step (Stmt : System.Address) return C.int
-     with Import, Convention => C, External_Name => "sqlite3_step";
-   function Native_Column_Count (Stmt : System.Address) return C.int
-     with Import, Convention => C, External_Name => "sqlite3_column_count";
-   function Native_Column_Name (Stmt : System.Address; Column : C.int)
-      return CS.chars_ptr
-     with Import, Convention => C, External_Name => "sqlite3_column_name";
-   function Native_Column_Type (Stmt : System.Address; Column : C.int) return C.int
-     with Import, Convention => C, External_Name => "sqlite3_column_type";
-   function Native_Column_Int (Stmt : System.Address; Column : C.int)
-      return Interfaces.Integer_64
-     with Import, Convention => C, External_Name => "sqlite3_column_int64";
-   function Native_Column_Real (Stmt : System.Address; Column : C.int)
-      return C.double
-     with Import, Convention => C, External_Name => "sqlite3_column_double";
-   function Native_Column_Text (Stmt : System.Address; Column : C.int)
-      return System.Address
-     with Import, Convention => C, External_Name => "sqlite3_column_text";
-   function Native_Column_Blob (Stmt : System.Address; Column : C.int)
-      return System.Address
-     with Import, Convention => C, External_Name => "sqlite3_column_blob";
-   function Native_Column_Bytes (Stmt : System.Address; Column : C.int)
-      return C.int
-     with Import, Convention => C, External_Name => "sqlite3_column_bytes";
-   function Native_Changes (DB : System.Address) return Interfaces.Integer_64
-     with Import, Convention => C, External_Name => "sqlite3_changes64";
-   function Native_Total_Changes (DB : System.Address) return Interfaces.Integer_64
-     with Import, Convention => C, External_Name => "sqlite3_total_changes64";
-   function Native_Readonly (Stmt : System.Address) return C.int
-     with Import, Convention => C, External_Name => "sqlite3_stmt_readonly";
-   function Native_Autocommit (DB : System.Address) return C.int
-     with Import, Convention => C, External_Name => "sqlite3_get_autocommit";
-   function Copy_Bytes (Destination, Source : System.Address; Length : C.size_t)
-      return System.Address
-     with Import, Convention => C, External_Name => "memcpy";
 
    function Message (DB : System.Address; Code : C.int; Operation : String)
       return String is
    begin
       if DB /= Null_Address then
          declare
-            Msg : constant CS.chars_ptr := Native_Error (DB);
+            Msg : constant CS.chars_ptr := Native.Error (DB);
          begin
             if Msg /= CS.Null_Ptr then
                return "SQLite " & Operation & ": " & CS.Value (Msg);
@@ -130,7 +39,7 @@ package body NATDB.Backend.SQLite is
 
    procedure Check (DB : System.Address; Code : C.int; Operation : String) is
    begin
-      if Code /= OK then
+      if Code /= Native.OK then
          raise Database_Error with Message (DB, Code, Operation);
       end if;
    end Check;
@@ -156,7 +65,7 @@ package body NATDB.Backend.SQLite is
       if Stmt.State /= Ready then
          raise Statement_Error with "Reset the statement before binding";
       end if;
-      if Index > Natural (Native_Parameter_Count (Stmt.Handle)) then
+      if Index > Natural (Native.Parameter_Count (Stmt.Handle)) then
          raise Statement_Error with "Parameter index out of range";
       end if;
       return C.int (Index);
@@ -178,7 +87,7 @@ package body NATDB.Backend.SQLite is
       if Stmt.State /= At_Row then
          raise Statement_Error with "No current result row";
       end if;
-      return Native_Column_Type (Stmt.Handle, Index);
+      return Native.Column_Type (Stmt.Handle, Index);
    end Kind;
 
    procedure Require_Kind
@@ -210,19 +119,19 @@ package body NATDB.Backend.SQLite is
             raise Connection_Error with "NUL in filename";
          end if;
       end loop;
-      Code := Native_Open (Buffer'Address, Handle'Access, 6, Null_Address);
+      Code := Native.Open (Buffer'Address, Handle'Access, 6, Null_Address);
       DB.Handle := Handle;
-      if Code /= OK then
+      if Code /= Native.OK then
          raise Connection_Error with Message (Handle, Code, "open");
       end if;
-      Check (DB.Handle, Native_Timeout (DB.Handle, 5000), "busy timeout");
+      Check (DB.Handle, Native.Timeout (DB.Handle, 5000), "busy timeout");
       DB.Execute ("PRAGMA foreign_keys = ON");
    exception
       when others =>
          -- Only dispose of a handle obtained by this invocation.
          if Handle /= Null_Address then
             declare
-               Ignored : constant C.int := Native_Close_V2 (Handle);
+               Ignored : constant C.int := Native.Close_V2 (Handle);
                pragma Unreferenced (Ignored);
             begin
                DB.Handle := Null_Address;
@@ -235,8 +144,8 @@ package body NATDB.Backend.SQLite is
       Code : C.int;
    begin
       if DB.Is_Open then
-         Code := Native_Close (DB.Handle);
-         if Code /= OK then
+         Code := Native.Close (DB.Handle);
+         if Code /= Native.OK then
             raise Connection_Error with Message (DB.Handle, Code, "close");
          end if;
          DB.Handle := Null_Address;
@@ -247,7 +156,7 @@ package body NATDB.Backend.SQLite is
    begin
       if DB.Is_Open then
          declare
-            Ignored : constant C.int := Native_Close_V2 (DB.Handle);
+            Ignored : constant C.int := Native.Close_V2 (DB.Handle);
             pragma Unreferenced (Ignored);
          begin
             DB.Handle := Null_Address;
@@ -275,7 +184,7 @@ package body NATDB.Backend.SQLite is
       -- The actual statement is built in the caller's result object.
       -- Finalize also runs if initialization of that object fails.
       return S : SQLite_Statement do
-         Code := Native_Prepare (DB.Handle, Buffer'Address, -1,
+         Code := Native.Prepare (DB.Handle, Buffer'Address, -1,
                                  Handle'Access, Tail'Access);
          S.Handle := Handle;
          S.DB_Handle := DB.Handle;
@@ -306,7 +215,7 @@ package body NATDB.Backend.SQLite is
    overriding procedure Begin_Transaction (DB : in out SQLite_Type) is
    begin
       Require_Open (DB);
-      if Native_Autocommit (DB.Handle) = 0 then
+      if Native.Autocommit (DB.Handle) = 0 then
          raise Connection_Error with "Nested transactions are not supported";
       end if;
       DB.Execute ("BEGIN");
@@ -320,25 +229,25 @@ package body NATDB.Backend.SQLite is
    overriding procedure Rollback (DB : in out SQLite_Type) is
    begin
       Require_Open (DB);
-      if Native_Autocommit (DB.Handle) = 0 then
+      if Native.Autocommit (DB.Handle) = 0 then
          DB.Execute ("ROLLBACK");
       end if;
    end Rollback;
 
    procedure Advance (Stmt : in out SQLite_Statement) is
       Before : constant Interfaces.Integer_64 :=
-        Native_Total_Changes (Stmt.DB_Handle);
-      Code : constant C.int := Native_Step (Stmt.Handle);
+        Native.Total_Changes (Stmt.DB_Handle);
+      Code : constant C.int := Native.Step (Stmt.Handle);
    begin
       Stmt.Changed := Stmt.Changed or else
-        Native_Total_Changes (Stmt.DB_Handle) /= Before;
+        Native.Total_Changes (Stmt.DB_Handle) /= Before;
       case Code is
-         when Row_Code =>
+         when Native.Row_Code =>
             Stmt.State := Pending_Row;
-         when Done_Code =>
+         when Native.Done_Code =>
             Stmt.State := Exhausted;
-            if Stmt.Changed and then Native_Readonly (Stmt.Handle) = 0 then
-               Stmt.Count := Natural (Native_Changes (Stmt.DB_Handle));
+            if Stmt.Changed and then Native.Readonly (Stmt.Handle) = 0 then
+               Stmt.Count := Natural (Native.Changes (Stmt.DB_Handle));
             end if;
          when others =>
             Stmt.State := Failed;
@@ -377,18 +286,18 @@ package body NATDB.Backend.SQLite is
    begin
       Require_Statement (Stmt);
       -- sqlite3_reset reports a previous step failure, which was already raised.
-      Ignored := Native_Reset (Stmt.Handle);
+      Ignored := Native.Reset (Stmt.Handle);
       Stmt.State := Ready;
       Stmt.Count := 0;
       Stmt.Changed := False;
-      Check (Stmt.DB_Handle, Native_Clear (Stmt.Handle), "clear bindings");
+      Check (Stmt.DB_Handle, Native.Clear (Stmt.Handle), "clear bindings");
    end Reset;
 
    overriding procedure Close (Stmt : in out SQLite_Statement) is
    begin
       if Stmt.Handle /= Null_Address then
          declare
-            Ignored : constant C.int := Native_Finalize (Stmt.Handle);
+            Ignored : constant C.int := Native.Finalize (Stmt.Handle);
             pragma Unreferenced (Ignored);
          begin
             Stmt.Handle := Null_Address;
@@ -406,14 +315,14 @@ package body NATDB.Backend.SQLite is
    overriding procedure Set
      (Stmt : in out SQLite_Statement; Index : Parameter_Index; Value : Integer_Type) is
    begin
-      Check (Stmt.DB_Handle, Native_Bind_Int (Stmt.Handle, Parameter (Stmt, Index),
+      Check (Stmt.DB_Handle, Native.Bind_Int (Stmt.Handle, Parameter (Stmt, Index),
              Interfaces.Integer_64 (Value)), "bind integer");
    end Set;
 
    overriding procedure Set
      (Stmt : in out SQLite_Statement; Index : Parameter_Index; Value : Float_Type) is
    begin
-      Check (Stmt.DB_Handle, Native_Bind_Real (Stmt.Handle, Parameter (Stmt, Index),
+      Check (Stmt.DB_Handle, Native.Bind_Real (Stmt.Handle, Parameter (Stmt, Index),
              C.double (Value)), "bind real");
    end Set;
 
@@ -421,8 +330,8 @@ package body NATDB.Backend.SQLite is
      (Stmt : in out SQLite_Statement; Index : Parameter_Index; Value : Text_Type) is
       Buffer : aliased constant C.char_array := C.To_C (Value);
    begin
-      Check (Stmt.DB_Handle, Native_Bind_Text (Stmt.Handle, Parameter (Stmt, Index),
-             Buffer'Address, C.int (Value'Length), Transient), "bind text");
+      Check (Stmt.DB_Handle, Native.Bind_Text (Stmt.Handle, Parameter (Stmt, Index),
+             Buffer'Address, C.int (Value'Length), Native.Transient), "bind text");
    end Set;
 
    overriding procedure Set
@@ -463,35 +372,35 @@ package body NATDB.Backend.SQLite is
       P : constant C.int := Parameter (Stmt, Index);
    begin
       if Value'Length = 0 then
-         Check (Stmt.DB_Handle, Native_Bind_Zero_Blob (Stmt.Handle, P, 0), "bind empty blob");
+         Check (Stmt.DB_Handle, Native.Bind_Zero_Blob (Stmt.Handle, P, 0), "bind empty blob");
       else
-         Check (Stmt.DB_Handle, Native_Bind_Blob (Stmt.Handle, P, Value'Address,
-                C.int (Value'Length), Transient), "bind blob");
+         Check (Stmt.DB_Handle, Native.Bind_Blob (Stmt.Handle, P, Value'Address,
+                C.int (Value'Length), Native.Transient), "bind blob");
       end if;
    end Set;
 
    overriding procedure Set_Null
      (Stmt : in out SQLite_Statement; Index : Parameter_Index) is
    begin
-      Check (Stmt.DB_Handle, Native_Bind_Null (Stmt.Handle, Parameter (Stmt, Index)),
+      Check (Stmt.DB_Handle, Native.Bind_Null (Stmt.Handle, Parameter (Stmt, Index)),
              "bind null");
    end Set_Null;
 
    overriding function Get
      (Stmt : SQLite_Statement; Column : Column_Index) return Integer_Type is
    begin
-      Require_Kind (Stmt, Column, Int_Code);
-      return Integer_Type (Native_Column_Int (Stmt.Handle, Column_Number (Stmt, Column)));
+      Require_Kind (Stmt, Column, Native.Int_Code);
+      return Integer_Type (Native.Column_Int (Stmt.Handle, Column_Number (Stmt, Column)));
    end Get;
 
    overriding function Get
      (Stmt : SQLite_Statement; Column : Column_Index) return Float_Type is
       K : constant C.int := Kind (Stmt, Column);
    begin
-      if K /= Float_Code and then K /= Int_Code then
+      if K /= Native.Float_Code and then K /= Native.Int_Code then
          raise Statement_Error with "NULL or incompatible real";
       end if;
-      return Float_Type (Native_Column_Real (Stmt.Handle, Column_Number (Stmt, Column)));
+      return Float_Type (Native.Column_Real (Stmt.Handle, Column_Number (Stmt, Column)));
    end Get;
 
    overriding function Get
@@ -500,9 +409,9 @@ package body NATDB.Backend.SQLite is
       Source : System.Address;
       Bytes : C.int;
    begin
-      Require_Kind (Stmt, Column, Text_Code);
-      Source := Native_Column_Text (Stmt.Handle, Index);
-      Bytes := Native_Column_Bytes (Stmt.Handle, Index);
+      Require_Kind (Stmt, Column, Native.Text_Code);
+      Source := Native.Column_Text (Stmt.Handle, Index);
+      Bytes := Native.Column_Bytes (Stmt.Handle, Index);
       if Source = Null_Address then
          raise Statement_Error with "SQLite text unavailable";
       end if;
@@ -512,7 +421,7 @@ package body NATDB.Backend.SQLite is
       declare
          Value : aliased String (1 .. Natural (Bytes)) := (others => ASCII.NUL);
          Ignored : constant System.Address :=
-           Copy_Bytes (Value'Address, Source, C.size_t (Bytes));
+           Native.Copy_Bytes (Value'Address, Source, C.size_t (Bytes));
          pragma Unreferenced (Ignored);
       begin
          return Value;
@@ -523,9 +432,9 @@ package body NATDB.Backend.SQLite is
      (Stmt : SQLite_Statement; Column : Column_Index) return Decimal_Type is
       K : constant C.int := Kind (Stmt, Column);
    begin
-      if K = Int_Code then
+      if K = Native.Int_Code then
          return Decimal_Type (Integer_Type'(Stmt.Get (Column)));
-      elsif K = Text_Code then
+      elsif K = Native.Text_Code then
          declare
             S : constant String := Text_Type'(Stmt.Get (Column));
             Point : Boolean := False;
@@ -601,9 +510,9 @@ package body NATDB.Backend.SQLite is
       Source : System.Address;
       Bytes : C.int;
    begin
-      Require_Kind (Stmt, Column, Blob_Code);
-      Source := Native_Column_Blob (Stmt.Handle, Index);
-      Bytes := Native_Column_Bytes (Stmt.Handle, Index);
+      Require_Kind (Stmt, Column, Native.Blob_Code);
+      Source := Native.Column_Blob (Stmt.Handle, Index);
+      Bytes := Native.Column_Bytes (Stmt.Handle, Index);
       if Bytes > 0 and then Source = Null_Address then
          raise Statement_Error with "SQLite blob unavailable";
       end if;
@@ -614,7 +523,7 @@ package body NATDB.Backend.SQLite is
          if Bytes > 0 then
             declare
                Ignored : constant System.Address :=
-                 Copy_Bytes (Value'Address, Source, C.size_t (Bytes));
+                 Native.Copy_Bytes (Value'Address, Source, C.size_t (Bytes));
                pragma Unreferenced (Ignored);
             begin
                null;
@@ -626,18 +535,18 @@ package body NATDB.Backend.SQLite is
 
    overriding function Is_Null
      (Stmt : SQLite_Statement; Column : Column_Index) return Boolean is
-     (Kind (Stmt, Column) = Null_Code);
+     (Kind (Stmt, Column) = Native.Null_Code);
 
    overriding function Column_Count (Stmt : SQLite_Statement) return Natural is
    begin
       Require_Statement (Stmt);
-      return Natural (Native_Column_Count (Stmt.Handle));
+      return Natural (Native.Column_Count (Stmt.Handle));
    end Column_Count;
 
    overriding function Column_Name
      (Stmt : SQLite_Statement; Column : Column_Index) return String is
       Name : constant CS.chars_ptr :=
-        Native_Column_Name (Stmt.Handle, Column_Number (Stmt, Column));
+        Native.Column_Name (Stmt.Handle, Column_Number (Stmt, Column));
    begin
       if Name = CS.Null_Ptr then
          raise Statement_Error with "Column name unavailable";

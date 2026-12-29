@@ -15,9 +15,13 @@ Initial development milestone: 0.1.0, verified SQLite reference, Mock and MySQL 
 - Use the existing native Ada decimal fixed point and Ada.Calendar.Time.
   Do not introduce Big_Integer decimal wrappers, custom date/time records,
   type enumerations, variant records or public Generics without agreement.
-- Keep native C imports in concrete backend bodies. A backend-local C ABI
-  adapter may use installed native headers for layout-sensitive structures
-  (e.g. MYSQL_BIND); never expose that adapter through the common API.
+- Keep native C imports and ABI constants in each concrete C-backed
+  driver's private, spec-only Native child package. Native contains only
+  ABI declarations, no wrappers, NATDB state or type-conversion policy.
+  The concrete backend body implements the NATDB contract and owns native
+  resource lifetimes. Backend-local C ABI adapters may use installed native
+  headers for layout-sensitive structures (e.g. MYSQL_BIND); never expose
+  them through the common API. Memory and Mock need no Native package.
 - Select the backend at compile time via NATDB_BACKEND in natdb.gpr. Each
   driver provides a spec-only NATDB.Backend.Selected package renaming, a
   Database_Type and an overriding parameterless Open. Test the abstract
@@ -218,3 +222,14 @@ against SQLite, Memory and MariaDB 11.8.9 in both assertion modes.
 The normal SQLite, Memory, Mock and MySQL/MariaDB suites also passed in
 both modes. The Oracle Ada backend and bulk test compiled in both modes,
 and its C marker test passed; the new Oracle server bulk run is pending.
+
+The private Native ABI split was verified on Linux x86_64 with GNAT 14.2.0
+and GPRbuild on 2026-12-29. All existing C import signatures and external
+symbols, native constants, public specs and backend behavior were retained.
+The SQLite, MySQL (MariaDB 11.8.9), Memory and Mock regression runners passed
+in both assertion modes, including examples and Memory cross-process reopen.
+SQLite and MySQL passed the 10,000-row bulk test in both modes. The Oracle
+Ada backend, Native spec and selected regression/bulk units compiled in both
+modes; the standalone Oracle C marker test passed. The OCI SDK and Oracle
+server were not available, so Oracle linking and database tests remain
+pending for this refactoring. No Ada compiler warnings were reported.

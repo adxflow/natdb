@@ -6,6 +6,11 @@ object-oriented SQL interface with native database backends.
 NATDB is independent of [NAT](https://github.com/adxflow/nat) and IMO. Its
 backend contract is defined in Ada, not by a particular database's C API.
 
+SQLite, MySQL and Oracle isolate their C imports and ABI constants in
+backend-local, private, spec-only `Native` child packages. Their concrete
+Ada backends retain state, type conversion and resource management.
+Memory and Mock remain pure Ada, without a Native package.
+
 The seven native data types are `Integer_Type`, `Float_Type`, `Text_Type`,
 `Time_Type`, `Binary_Type`, `Boolean_Type` and `Decimal_Type`. The latter
 is decimal fixed point; `Boolean_Type` is a subtype of Ada Boolean. The

@@ -6,8 +6,9 @@
 - The backend contract lives in `src/backend/natdb-backend.ads` (spec only).
 - Concrete backends are self-contained: no shared implementation or utility
   packages between drivers. Each backend validates its own SQL input.
-- Drivers adapt to NATDB, not the other way around. Native imports stay inside
-  the concrete backend body; no C types in the common API.
+- Drivers adapt to NATDB, not the other way around. Each C-backed driver
+  owns a private, spec-only Native child package for its C ABI declarations;
+  no C types in the common API.
 - Connection and statement are independent objects. A connection can prepare
   multiple statements; do not share handles across tasks without synchronization.
 - The abstract connection contract includes Open, Is_Open and Close. The
@@ -23,6 +24,31 @@
   subtype of Standard.Boolean, so data Set/Get uses it without conversion.
   Status predicates (Is_Open, Next, Is_Null) retain plain Ada Boolean.
 - No universal SQL dialect, schema generator or additional type enum.
+
+## Native ABI boundary
+
+SQLite, MySQL and Oracle each have a private Native child package:
+
+```text
+NATDB.Backend
+  SQLite
+    Native
+  MySQL
+    Native
+  Oracle
+    Native
+  Memory          (pure Ada SQL engine)
+  Mock            (pure Ada test double)
+```
+
+Each Native specification holds only the driver's C imports and native ABI
+constants. There is no Native body, shared Native package, or additional
+abstract interface. The concrete backend owns SQL validation, state,
+error translation, type conversion and connection/statement lifetimes.
+SQLite imports libsqlite3 directly; MySQL and Oracle import their existing
+backend-local C adapters. Calls are direct (for example
+`Native.Prepare`), not wrapper calls. No public specification, backend
+selection, build configuration or C adapter changes are required.
 
 ## Compile-time backend selection
 
@@ -131,8 +157,9 @@ The MySQL implementation uses the native client prepared-statement API
 substitution or manual escaping of bound values. The client library's
 `MYSQL_BIND`/metadata layouts vary between Oracle MySQL and MariaDB;
 `natdb_mysql_native.c` compiles against the installed headers and exposes
-opaque native handles through C imports in the concrete Ada body. Ada
-retains the public interface, build-in-place lifetimes, state and type rules.
+opaque native handles through C imports in the private
+`NATDB.Backend.MySQL.Native` specification. Ada retains the public interface,
+build-in-place lifetimes, state and type rules in the concrete backend.
 
 | NATDB type | Recommended MySQL column | Notes |
 | --- | --- | --- |
@@ -422,3 +449,13 @@ Connector/C 3.4.10 passed their full suites in both assertion modes.
 The Oracle C marker test passed; the Oracle database server suite was not
 rerun locally. No build warnings or test failures were reported in these
 successful runs.
+
+The Native ABI split on 2026-12-29 preserves all 89 C imports (30 SQLite,
+27 MySQL, 32 Oracle), including signatures and external symbol names.
+GNAT 14.2.0/GPRbuild built and ran the SQLite, MySQL/MariaDB 11.8.9,
+Memory and Mock regression suites in both assertion modes. SQLite and
+MySQL also passed the 10,000-row bulk workload in both modes. Oracle's
+Ada backend, Native spec, shared database and bulk tests, and Oracle
+regression unit compiled in both modes; its standalone C marker test
+passed. Full OCI C adapter compilation, linking and Oracle server
+execution remain pending for this change; no live Oracle run is claimed.
