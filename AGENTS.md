@@ -23,13 +23,7 @@ Initial development milestone: 0.1.0, verified SQLite reference, Mock and MySQL 
   Database_Type and an overriding parameterless Open. Test the abstract
   Open/Is_Open/Close lifecycle with class-wide dispatch. Explicit opening
   options remain backend-specific. No runtime backend selection.
-- Public package renamings under src/public expose the original backend
-  declarations unchanged: NATDB.Connections, NATDB.Selected, NATDB.SQLite,
-  NATDB.MySQL, NATDB.Oracle, NATDB.Memory and NATDB.Mock. Keep old backend
-  names source-compatible. Include only the selected driver alias in the GPR
-  build. Do not introduce wrappers, additional handles or runtime dispatch.
-- Examples and shared tests use NATDB.Selected.Database_Type and the
-  NATDB.Connections contract and elementary,
+- Examples and shared tests use Selected.Database_Type and elementary,
   portable SQL with positional ? parameters; native regression tests may
   reference a specific driver. Use a test-only backend-specific schema
   fixtures when shared tests require native column mappings or CLOB SQL

@@ -1,12 +1,10 @@
 with Ada.Exceptions; use Ada.Exceptions;
 with Ada.Text_IO; use Ada.Text_IO;
-with NATDB.Connections; use NATDB.Connections;
-with NATDB.Selected;
+with NATDB.Backend; use NATDB.Backend;
 with NATDB.Backend.Selected;
 
 procedure Test_Database is
-   DB : NATDB.Selected.Database_Type;
-   Legacy_DB : NATDB.Backend.Selected.Database_Type renames DB;
+   DB : Selected.Database_Type;
 
    procedure Check (OK : Boolean; Message : String) is
    begin
@@ -84,6 +82,5 @@ procedure Test_Database is
    end Exercise;
 begin
    Exercise (DB);
-   Check (not Legacy_DB.Is_Open, "Public and legacy views share the same connection");
    Put_Line ("Selected database conformance test passed");
 end Test_Database;
