@@ -1,14 +1,14 @@
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 with Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
 with Ada.Text_IO; use Ada.Text_IO;
-with NATDB.Backend; use NATDB.Backend;
-with NATDB.Backend.Selected;
+with NATDB.Connections; use NATDB.Connections;
+with NATDB.Selected;
 with Test_String_Schema;
 
 procedure Test_Strings is
    package UTF renames Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
 
-   DB : Selected.Database_Type;
+   DB : NATDB.Selected.Database_Type;
    Count : Integer_Type := 0;
 
    function W (Code : Natural) return Wide_Wide_Character is

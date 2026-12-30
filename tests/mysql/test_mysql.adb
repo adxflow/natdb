@@ -1,12 +1,12 @@
 with Ada.Calendar;
 with Ada.Calendar.Formatting;
 with Ada.Text_IO; use Ada.Text_IO;
-with NATDB.Backend; use NATDB.Backend;
-with NATDB.Backend.MySQL;
+with NATDB.Connections; use NATDB.Connections;
+with NATDB.MySQL;
 
 procedure Test_MySQL is
    use type Ada.Calendar.Time;
-   DB : MySQL.MySQL_Type;
+   DB : NATDB.MySQL.Database_Type;
    Expected_Error : exception;
    Stamp : constant Time_Type :=
      Ada.Calendar.Formatting.Time_Of

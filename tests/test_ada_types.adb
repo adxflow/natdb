@@ -2,8 +2,8 @@ with Ada.Calendar;
 with Ada.Calendar.Formatting;
 with Ada.Streams;
 with Ada.Text_IO; use Ada.Text_IO;
-with NATDB.Backend; use NATDB.Backend;
-with NATDB.Backend.Selected;
+with NATDB.Connections; use NATDB.Connections;
+with NATDB.Selected;
 with Test_Type_Schema;
 
 procedure Test_Ada_Types is
@@ -11,7 +11,7 @@ procedure Test_Ada_Types is
    use type Ada.Streams.Stream_Element_Array;
    use type Ada.Streams.Stream_Element_Offset;
 
-   DB : Selected.Database_Type;
+   DB : NATDB.Selected.Database_Type;
    Count : Integer_Type := 0;
 
    -- Test absolute UTC times, including fractional seconds and leap dates.

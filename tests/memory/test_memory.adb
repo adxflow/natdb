@@ -1,9 +1,9 @@
 with Ada.Text_IO; use Ada.Text_IO;
-with NATDB.Backend; use NATDB.Backend;
-with NATDB.Backend.Selected;
+with NATDB.Connections; use NATDB.Connections;
+with NATDB.Memory;
 
 procedure Test_Memory is
-   DB, Other : Selected.Database_Type;
+   DB, Other : NATDB.Memory.Database_Type;
 
    procedure Check (OK : Boolean; Message : String) is
    begin
@@ -159,7 +159,7 @@ procedure Test_Memory is
    -- This deliberately violates the normal connection-outlives-statement
    -- rule to verify defensive invalidation without a dangling Ada pointer.
    function Orphan return Statement_Type'Class is
-      Local : Selected.Database_Type;
+      Local : NATDB.Memory.Database_Type;
    begin
       Local.Open;
       Local.Execute ("CREATE TABLE t (x INTEGER)");

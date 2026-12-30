@@ -1,9 +1,9 @@
 with Ada.Text_IO; use Ada.Text_IO;
-with NATDB.Backend; use NATDB.Backend;
-with NATDB.Backend.SQLite;
+with NATDB.Connections; use NATDB.Connections;
+with NATDB.SQLite;
 
 procedure Test_SQLite is
-   DB : SQLite.SQLite_Type;
+   DB : NATDB.SQLite.Database_Type;
 
    procedure Check (OK : Boolean; Message : String) is
    begin

@@ -1,9 +1,9 @@
 with Ada.Text_IO; use Ada.Text_IO;
-with NATDB.Backend; use NATDB.Backend;
-with NATDB.Backend.Selected;
+with NATDB.Connections; use NATDB.Connections;
+with NATDB.Selected;
 
 procedure CRUD is
-   DB : Selected.Database_Type;
+   DB : NATDB.Selected.Database_Type;
    Id : Integer_Type;
 begin
    DB.Open;

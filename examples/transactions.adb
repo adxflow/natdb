@@ -1,9 +1,9 @@
 with Ada.Text_IO; use Ada.Text_IO;
-with NATDB.Backend; use NATDB.Backend;
-with NATDB.Backend.Selected;
+with NATDB.Connections; use NATDB.Connections;
+with NATDB.Selected;
 
 procedure Transactions is
-   DB : Selected.Database_Type;
+   DB : NATDB.Selected.Database_Type;
 begin
    DB.Open;
    DB.Execute ("CREATE TABLE natdb_ledger (entry_text VARCHAR(100))");

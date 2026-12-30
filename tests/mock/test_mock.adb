@@ -4,15 +4,16 @@ with Ada.Calendar.Formatting;
 with Ada.Streams;
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 with Ada.Text_IO; use Ada.Text_IO;
-with NATDB.Backend; use NATDB.Backend;
-with NATDB.Backend.Mock; use NATDB.Backend.Mock;
-with NATDB.Backend.Selected;
+with NATDB.Connections; use NATDB.Connections;
+with NATDB.Mock; use NATDB.Mock;
+with NATDB.Selected;
 
 procedure Test_Mock is
    use type Ada.Calendar.Time;
    use type Ada.Streams.Stream_Element_Array;
 
-   DB : Selected.Database_Type;
+   DB : NATDB.Mock.Database_Type;
+   Selected_DB : NATDB.Selected.Database_Type renames DB;
    Expected_Error : exception;
 
    Create_SQL : constant String :=
@@ -379,7 +380,7 @@ begin
    DB.Add_Row ((1 => Null_Value));
    DB.Add_Row ((1 => To_Value (Integer_Type'(2))));
    DB.Expect ("DROP TABLE items");
-   Exercise (DB);
+   Exercise (Selected_DB);
    DB.Verify;
    Test_SQL_Validation;
    Test_Faults;

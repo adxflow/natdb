@@ -10,6 +10,8 @@ project NATDB is
 
    case Backend is
       when "sqlite" =>
+         for Excluded_Source_Files use ("natdb-mysql.ads", "natdb-oracle.ads",
+                                        "natdb-memory.ads", "natdb-mock.ads");
          for Languages use ("Ada");
          for Source_Dirs use ("src/public", "src/backend",
                               "src/backend/sqlite", "examples", "tests", "tests/sqlite");
@@ -17,24 +19,32 @@ project NATDB is
                                      "test_lifetime.adb");
          for Exec_Dir use "bin";
       when "mysql" =>
+         for Excluded_Source_Files use ("natdb-sqlite.ads", "natdb-oracle.ads",
+                                        "natdb-memory.ads", "natdb-mock.ads");
          for Languages use ("Ada", "C");
          for Source_Dirs use ("src/public", "src/backend",
                               "src/backend/mysql", "examples", "tests", "tests/mysql");
          for Main use Common_Mains & ("test_mysql.adb");
          for Exec_Dir use "bin/mysql";
       when "oracle" =>
+         for Excluded_Source_Files use ("natdb-sqlite.ads", "natdb-mysql.ads",
+                                        "natdb-memory.ads", "natdb-mock.ads");
          for Languages use ("Ada", "C");
          for Source_Dirs use ("src/public", "src/backend",
                               "src/backend/oracle", "examples", "tests", "tests/oracle");
          for Main use Common_Mains & ("test_oracle.adb");
          for Exec_Dir use "bin/oracle";
       when "memory" =>
+         for Excluded_Source_Files use ("natdb-sqlite.ads", "natdb-mysql.ads",
+                                        "natdb-oracle.ads", "natdb-mock.ads");
          for Languages use ("Ada");
          for Source_Dirs use ("src/public", "src/backend",
                               "src/backend/memory", "examples", "tests", "tests/memory");
          for Main use Common_Mains & ("test_memory.adb", "test_memory_persistence.adb");
          for Exec_Dir use "bin/memory";
       when "mock" =>
+         for Excluded_Source_Files use ("natdb-sqlite.ads", "natdb-mysql.ads",
+                                        "natdb-oracle.ads", "natdb-memory.ads");
          for Languages use ("Ada");
          for Source_Dirs use ("src/public", "src/backend",
                               "src/backend/mock", "tests/mock");

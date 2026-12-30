@@ -2,11 +2,11 @@ with Ada.Command_Line; use Ada.Command_Line;
 with Ada.Exceptions;
 with Ada.Real_Time; use Ada.Real_Time;
 with Ada.Text_IO; use Ada.Text_IO;
-with NATDB.Backend; use NATDB.Backend;
-with NATDB.Backend.Selected;
+with NATDB.Connections; use NATDB.Connections;
+with NATDB.Selected;
 
 procedure Test_Bulk is
-   DB : Selected.Database_Type;
+   DB : NATDB.Selected.Database_Type;
 
    function Read_Row_Count return Positive is
    begin

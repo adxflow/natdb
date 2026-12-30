@@ -1,12 +1,12 @@
 with Ada.Calendar;
 with Ada.Calendar.Formatting;
 with Ada.Text_IO; use Ada.Text_IO;
-with NATDB.Backend; use NATDB.Backend;
-with NATDB.Backend.Oracle;
+with NATDB.Connections; use NATDB.Connections;
+with NATDB.Oracle;
 
 procedure Test_Oracle is
    use type Ada.Calendar.Time;
-   DB : Oracle.Oracle_Type;
+   DB : NATDB.Oracle.Database_Type;
    Expected_Error : exception;
    Stamp : constant Time_Type :=
      Ada.Calendar.Formatting.Time_Of

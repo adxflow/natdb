@@ -46,10 +46,59 @@ SQL engine, and `mock` selects the Ada-only test double.
 Each driver provides its own `NATDB.Backend.Selected` library-unit package
 renaming and the common concrete type `Database_Type`. Only the selected
 driver's source directory and linker settings are included. There is no
-runtime driver selection. The examples and `test_database.adb` use the
-same selected package, basic SQL and 1-based positional `?` parameters.
-The common connection lifecycle (`Open`, `Is_Open`, `Close`) also dispatches
-through `Connection_Type'Class`; explicit connection options remain native.
+runtime driver selection. The examples and shared tests use the public
+`NATDB.Connections` and `NATDB.Selected` packages, basic SQL and 1-based
+positional `?` parameters. The common connection lifecycle (`Open`,
+`Is_Open`, `Close`) also dispatches through `Connection_Type'Class`;
+explicit connection options remain native.
+
+## Public API
+
+Applications can depend exclusively on the public names under `src/public`:
+
+| Public package | Purpose |
+| --- | --- |
+| `NATDB.Connections` | Common types, exceptions, connection and statement operations |
+| `NATDB.Selected` | Compile-time selected concrete database package |
+| `NATDB.SQLite` | SQLite connection, including explicit filename Open |
+| `NATDB.MySQL` | MySQL/MariaDB connection, including host and authentication |
+| `NATDB.Oracle` | Oracle OCI connection, including service name |
+| `NATDB.Memory` | Native Ada in-memory/file connection |
+| `NATDB.Mock` | Scripted test connection |
+
+All seven packages are spec-only Ada package renamings. They refer to the
+original declarations, not wrappers, additional objects or new types. The
+existing `NATDB.Backend` and `NATDB.Backend.Selected` names remain available
+for existing clients. The GPR project excludes public aliases of unselected
+drivers; a build selects exactly one driver.
+
+Use the shared package for backend-independent operations, and either
+`NATDB.Selected.Database_Type` for portable construction or the matching
+named package for an explicit connection. For example, with the SQLite build:
+
+```ada
+with NATDB.Connections; use NATDB.Connections;
+with NATDB.SQLite;
+
+procedure Example is
+   DB : NATDB.SQLite.Database_Type;
+begin
+   DB.Open (":memory:");
+   declare
+      Stmt : Statement_Type'Class := DB.Prepare ("SELECT 1");
+   begin
+      Stmt.Execute;
+      if not Stmt.Next or else Integer_Type'(Stmt.Get (1)) /= 1 then
+         raise Program_Error with "Unexpected query result";
+      end if;
+   end;
+   DB.Close;
+end Example;
+```
+
+The same `Connection_Type'Class` accepts a connection from any supported
+driver without conversion. Native dependencies and explicit opening
+parameters remain driver-specific.
 
 Examples create and drop their own `natdb_...` tables. Run them on a
 disposable database; SQLite opens an in-memory database by default.
@@ -98,7 +147,7 @@ export NATDB_MYSQL_PASSWORD
 ./bin/mysql/hello
 ```
 
-Applications can also call `NATDB.Backend.MySQL.Open` with explicit host,
+Applications can also call `NATDB.MySQL.Open` with explicit host,
 user, password, database and port. The common examples and three shared conformance tests use the same test
 logic (native schema fixtures where necessary). The native tests additionally exercise
 matched updates, transactions, native DATETIME(6), long and NUL-containing
@@ -229,8 +278,8 @@ values and provide scripted rows before calling application code.
 
 ```ada
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
-with NATDB.Backend; use NATDB.Backend;
-with NATDB.Backend.Mock; use NATDB.Backend.Mock;
+with NATDB.Connections; use NATDB.Connections;
+with NATDB.Mock; use NATDB.Mock;
 
 procedure Example is
    DB : Mock_Type;
@@ -304,11 +353,11 @@ An optional row count of at least 20 scales the same workload:
 
 ```ada
 with Ada.Text_IO; use Ada.Text_IO;
-with NATDB.Backend; use NATDB.Backend;
-with NATDB.Backend.Selected;
+with NATDB.Connections; use NATDB.Connections;
+with NATDB.Selected;
 
 procedure Example is
-   DB : Selected.Database_Type;
+   DB : NATDB.Selected.Database_Type;
 begin
    DB.Open;
    DB.Execute ("CREATE TABLE natdb_hello (message VARCHAR(100))");
@@ -333,7 +382,7 @@ end Example;
 ## Structure
 
 ```text
-src/public/          Root package
+src/public/          Root package, public connection and driver aliases
 src/backend/         Database-independent interface (spec only)
 src/backend/sqlite/  Native SQLite driver and selected-package renaming
 src/backend/mysql/   Native MySQL driver, C ABI adapter and selected renaming

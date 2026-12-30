@@ -24,10 +24,24 @@
   Status predicates (Is_Open, Next, Is_Null) retain plain Ada Boolean.
 - No universal SQL dialect, schema generator or additional type enum.
 
+## Public API
+
+The root package and the seven public package renamings live in `src/public`.
+`NATDB.Connections` renames the entire shared `NATDB.Backend` contract.
+`NATDB.SQLite`, `NATDB.MySQL`, `NATDB.Oracle`, `NATDB.Memory` and
+`NATDB.Mock` rename their respective concrete backend specifications.
+`NATDB.Selected` renames the compile-time selected package
+`NATDB.Backend.Selected`. These are additional views of the original
+declarations, with identical type identities, exceptions, primitive operations
+and lifetime semantics; there are no wrapper objects or extra dispatch
+layers. All existing backend package names remain source-compatible.
+The public aliases expose the existing visible declarations, not a new
+visibility boundary or an alternative implementation.
+
 ## Compile-time backend selection
 
 The `NATDB_BACKEND` GPR scenario variable selects the concrete driver's source
-directory, native regression tests and linker settings. Its object directory
+directory, native regression tests, the matching public driver alias and linker settings. Its object directory
 is backend-specific.
 Each backend directory provides a spec-only `NATDB.Backend.Selected` library
 package renaming of its concrete native package. For example, the SQLite
@@ -35,8 +49,8 @@ selection renames `NATDB.Backend.SQLite`. The renaming makes the driver's
 `Database_Type` and parameterless/default `Open` available under the same
 names without a wrapper, registry, runtime backend identifier or factory.
 
-Examples and shared conformance tests use `NATDB.Backend` and
-`NATDB.Backend.Selected` for database operations. The shared type
+Examples and shared conformance tests use `NATDB.Connections` and
+`NATDB.Selected` for database operations. The shared type
 and string tests use test-only `Test_Type_Schema` and `Test_String_Schema`
 specs from the selected backend's test directory so native column mappings
 and CLOB comparison syntax do not enter the common API. Drivers may offer additional connection
